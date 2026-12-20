@@ -9,21 +9,158 @@ const CAT = { hoodie: 'هودي', tee: 'تيشيرت', acc: 'إكسسوار', ca
 const COLOR = { 'أسود': '#111', 'أبيض': '#f4f1ea', 'أخضر': '#1f5e43', 'بيج كريمي': '#e6dccb', 'أسود · أخضر': 'linear-gradient(90deg,#111 50%,#1f5e43 50%)', 'كانفس': '#d9cdb6' };
 const price = p => `${p.frm ? '<small>يبدأ من </small>' : ''}${p.price} <small>ر.س</small>`;
 const no = Object.fromEntries(P.map((p, i) => [p.k, String(i + 1).padStart(2, '0')]));
+const hero = $('#top');
 const play = v => { const r = v.play(); if (r) r.catch(() => {}); };
 
 /* intro */
 const tw = $('#tw'); tw.innerHTML = [...tw.textContent].map((c, i) => `<span style="transition-delay:${120 + i * 55}ms">${c}</span>`).join('');
 let isReady = false;
-const ready = () => { if (isReady) return; isReady = true; document.body.classList.add('ready'); startLoop(); };
+const ready = () => { if (isReady) return; isReady = true; document.body.classList.add('ready'); window.dispatchEvent(new Event('c7ready')); };
 if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(ready, 200)); setTimeout(ready, 2400); }
 
-/* hero loop */
-const hero = $('#top'), loop = $('#heroLoop');
-function startLoop() {
-  if (RM) return;
-  setTimeout(() => { loop.addEventListener('playing', () => loop.classList.add('on'), { once: true }); play(loop); }, 900);
+
+/* ---------- the trailer: plays by itself, sound on when the browser allows ---------- */
+const player = $('#playerTpl').content.firstElementChild.cloneNode(true);
+const tr = $('#trailer', player), pSound = $('#pSound', player), pSoundT = $('#pSoundT', player), pPlay = $('#pPlay', player), pFill = $('#pFill', player), pTime = $('#pTime', player), pBar = $('#pBar', player);
+const wide = matchMedia('(min-width: 900px) and (min-aspect-ratio: 4/3)');
+const loopV = $('#heroLoop');
+let userMuted = false, userPaused = false, trVisible = false;
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function place() {
+  const dest = wide.matches ? $('#heroSlot') : $('#filmBox');
+  if (player.parentNode !== dest) { dest.appendChild(player); }
+  document.body.classList.toggle('wide-hero', wide.matches);
+  watch();
 }
-new IntersectionObserver(([e]) => { if (!isReady || RM) return; e.isIntersecting ? play(loop) : loop.pause(); }).observe(hero);
+function soundUI() {
+  const on = !tr.muted;
+  pSound.setAttribute('aria-pressed', on); pSound.classList.toggle('on', on);
+  pSoundT.textContent = on ? 'إيقاف الصوت' : 'شغّل الصوت';
+}
+async function startTrailer() {
+  if (userPaused || !isReady) return;
+  if (!userMuted) {
+    tr.muted = false;
+    try { await tr.play(); soundUI(); return; } catch (e) { /* the browser wants a tap first */ }
+  }
+  tr.muted = true; soundUI();
+  try { await tr.play(); } catch (e) {}
+}
+let trIO;
+function watch() {
+  trIO && trIO.disconnect();
+  trIO = new IntersectionObserver(([e]) => { trVisible = e.isIntersecting; trVisible ? startTrailer() : tr.pause(); }, { threshold: .45 });
+  trIO.observe(player);
+}
+pSound.onclick = () => {
+  tr.muted = !tr.muted; userMuted = tr.muted;
+  if (!tr.muted && tr.paused) { userPaused = false; play(tr); }
+  soundUI();
+};
+pPlay.onclick = () => { if (tr.paused) { userPaused = false; play(tr); } else { userPaused = true; tr.pause(); } };
+tr.addEventListener('play', () => { player.classList.remove('paused'); pPlay.setAttribute('aria-label', 'إيقاف مؤقت'); });
+tr.addEventListener('pause', () => { player.classList.add('paused'); pPlay.setAttribute('aria-label', 'تشغيل'); });
+tr.addEventListener('timeupdate', () => { if (!tr.duration) return; pFill.style.transform = `scaleX(${tr.currentTime / tr.duration})`; pTime.textContent = `${fmt(tr.currentTime)} / ${fmt(tr.duration)}`; });
+pBar.addEventListener('click', e => { const r = pBar.getBoundingClientRect(); const q = (e.clientX - r.left) / r.width; if (tr.duration) tr.currentTime = q * tr.duration; });
+$('#pFull', player).onclick = () => { const f = player.requestFullscreen || player.webkitRequestFullscreen; if (document.fullscreenElement) document.exitFullscreen(); else if (f) f.call(player); else if (tr.webkitEnterFullscreen) tr.webkitEnterFullscreen(); };
+tr.addEventListener('click', () => pPlay.click());
+// first tap anywhere on the page turns the sound on, unless they muted it themselves
+const firstTap = e => {
+  if (e.target.closest('.p-ui')) return;
+  removeEventListener('pointerdown', firstTap, true);
+  if (!userMuted && trVisible && tr.muted) { tr.muted = false; soundUI(); play(tr); }
+};
+addEventListener('pointerdown', firstTap, true);
+wide.addEventListener('change', place);
+place();
+addEventListener('c7ready', () => { trVisible && startTrailer(); if (!wide.matches && !RM) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
+new IntersectionObserver(([e]) => { if (!isReady || RM || wide.matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
+
+/* ---------- the 1000-goal machine ---------- */
+const MILES = [
+  ['0001', 'أكتوبر 2002', 'سبورتنغ لشبونة ضد موريرينسي', 'هدفان في أول مباراة احترافية له.'],
+  ['0100', 'يناير 2008', 'مانشستر يونايتد ضد توتنهام', 'من ركلة جزاء.'],
+  ['0400', 'يناير 2014', 'ريال مدريد ضد سيلتا فيغو', 'أهداه لروح الأسطورة أوزيبيو.'],
+  ['0500', 'سبتمبر 2015', 'ريال مدريد ضد مالمو', 'دوري أبطال أوروبا.'],
+  ['0600', 'يونيو 2017', 'ريال مدريد ضد يوفنتوس', 'نهائي دوري الأبطال، الفوز 4-1 واللقب.'],
+  ['0700', 'أكتوبر 2019', 'البرتغال ضد أوكرانيا', 'بقميص المنتخب.'],
+  ['0800', 'ديسمبر 2021', 'مانشستر يونايتد ضد آرسنال', 'الفوز 3-2، وأول لاعب يصل إلى 800 هدف رسمي.'],
+  ['0900', '5 سبتمبر 2024', 'البرتغال ضد كرواتيا', 'دوري الأمم الأوروبية، وأول لاعب يصل إلى 900.'],
+  ['0950', '24 أكتوبر 2025', 'النصر ضد الحزم', 'الدوري السعودي.'],
+  ['0972', '21 مايو 2026', 'النصر ضد ضمك', 'ثنائية في ليلة أول لقب دوري سعودي له مع النصر.'],
+  ['0974', '23 يونيو 2026', 'البرتغال ضد أوزبكستان', 'أول لاعب يسجّل في ست نسخ من كأس العالم.'],
+  ['0976', '2 يوليو 2026', 'البرتغال ضد كرواتيا', 'أول أهدافه في الأدوار الإقصائية لكأس العالم.'],
+  ['0991', '16 ديسمبر 2026', 'النصر 4-2 الفيحاء', 'الهدفان 990 و991، وبقيت تسعة أهداف.']];
+$('#plList').innerHTML = MILES.map(([n, d, m, t]) => `<li><b dir="ltr">${n}</b><div><span class="d">${d}</span><span class="m">${m}</span><span class="t">${t}</span></div></li>`).join('');
+const plWrap = $('#plaqueWrap'), plaque = $('#plaque'), machineEl = $('#machine');
+let M = null;
+function showPlaque() {
+  plWrap.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => plWrap.classList.add('out')));
+  setTimeout(() => { plaque.focus({ preventScroll: true }); plWrap.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, RM ? 0 : 650);
+}
+function hidePlaque() {
+  plWrap.classList.remove('out');
+  setTimeout(() => { plWrap.hidden = true; }, RM ? 0 : 700);
+  M && M.retract();
+  machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+}
+$('#plClose').onclick = hidePlaque;
+$('#mPress').onclick = () => { if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
+const loadMachine = async () => {
+  try {
+    const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
+    await document.fonts.ready;
+    const [mod, svg] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text())]);
+    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, onPlaque: showPlaque, onAgain: showPlaque });
+    machineEl.classList.add('live');
+  } catch (e) { machineEl.classList.add('flat'); }
+};
+const mIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { mIO.disconnect(); loadMachine(); } }, { rootMargin: '600px 0px' });
+mIO.observe(machineEl);
+
+/* ---------- 1000 legacy pieces ---------- */
+const LEGK = ['mil', 'monolith', 'tallies', 'edicao'];
+const LEGTAG = { mil: '1000 · MIL GOLOS', monolith: '7 · MONOLITH', tallies: '0999 → 1000', edicao: 'EDIÇÃO Nº 1000' };
+const LEGLINE = {
+  mil: 'الرقم الذي ينتظره العالم، مطبوع كبيراً على ظهر هودي أسود ثقيل.',
+  monolith: 'الرقم 7 كنصب تذكاري، والإرث كله في قطعة واحدة.',
+  tallies: 'ألف خط يدوي، يُعدّ كما تُعدّ الأيام حتى الهدف الأخير.',
+  edicao: 'العدد التاريخي على الجدار، كانفس بدون إطار بعدة مقاسات.' };
+$('#lgTrack').innerHTML = LEGK.map((k, i) => { const p = byK[k]; return `<article class="lg-card" data-k="${k}">
+  <div class="lg-media">${p.imgs.map(([src, alt], j) => `<img ${i > 0 ? 'loading="lazy"' : ''} decoding="async" src="${src}" alt="${esc(p.name + ' · ' + alt)}" class="${j ? '' : 'on'}">`).join('')}
+  <span class="lg-no" dir="ltr">0${i + 1} / 04</span>${p.imgs.length > 1 ? `<span class="lg-dots">${p.imgs.map((_, j) => `<i class="${j ? '' : 'on'}"></i>`).join('')}</span>` : ''}</div>
+  <div class="lg-info"><span class="lg-tag" dir="ltr">${LEGTAG[k]}</span><h3>${esc(p.name)}</h3><p>${LEGLINE[k]}</p>
+  <div class="lg-row"><span class="pr">${price(p)}</span><span class="lg-acts"><button type="button" class="btn ghost sm" data-open="${k}">التفاصيل</button><a class="btn sm" href="${SHOP}${p.url}">اطلبها</a></span></div></div></article>`; }).join('');
+$('#lgTrack').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); else { const m = e.target.closest('.lg-media'); if (m) openSheet(m.closest('.lg-card').dataset.k); } });
+// slow crossfade between each piece's photos while on screen
+const lgIO = new IntersectionObserver(es => es.forEach(e => { e.target._on = e.isIntersecting; }), { threshold: .3 });
+$$('.lg-card').forEach(c => lgIO.observe(c));
+if (!RM) setInterval(() => $$('.lg-card').forEach(c => {
+  if (!c._on) return; const ims = $$('.lg-media img', c); if (ims.length < 2) return;
+  const i = ims.findIndex(x => x.classList.contains('on')), n = (i + 1) % ims.length;
+  ims[i].classList.remove('on'); ims[n].classList.add('on');
+  $$('.lg-dots i', c).forEach((d, j) => d.classList.toggle('on', j === n));
+}), 3600);
+// pinned sideways scroll on wide screens
+const lg = $('#legacy'), pin = $('#lgPin'), track = $('#lgTrack'), prog = $('#lgProg');
+const pinMQ = matchMedia('(min-width: 900px)');
+function sizeLegacy() {
+  if (!pinMQ.matches || RM) { lg.style.height = ''; track.style.transform = ''; return; }
+  const extra = track.scrollWidth - innerWidth;
+  lg.style.height = `calc(${pin.offsetHeight + Math.max(0, extra)}px + 40vh)`;
+  moveLegacy();
+}
+function moveLegacy() {
+  if (!pinMQ.matches || RM) return;
+  const r = lg.getBoundingClientRect(), extra = Math.max(0, track.scrollWidth - innerWidth);
+  const total = lg.offsetHeight - innerHeight; const q = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
+  track.style.transform = `translate3d(${q * extra}px,0,0)`;
+  prog.style.transform = `scaleX(${q})`;
+}
+addEventListener('scroll', () => requestAnimationFrame(moveLegacy), { passive: true });
+addEventListener('resize', sizeLegacy); pinMQ.addEventListener('change', sizeLegacy);
+addEventListener('load', sizeLegacy); sizeLegacy();
 
 /* header + dock */
 const hd = $('#hd'), dock = $('#dock');
@@ -33,15 +170,6 @@ addEventListener('scroll', onS, { passive: true }); onS();
 /* marquee */
 const w = 'MADEIRA <b>✦</b> LISBOA <b>✦</b> MANCHESTER <b>✦</b> MADRID <b>✦</b> TURIN <b>✦</b> RIYADH <b>✦</b> <em>1000 GOALS</em> <b>✦</b> SIUUU <b>✦</b> OBRIGADO 7 <b>✦</b> MEROS <b>✦</b> ';
 $('#mq').innerHTML = `<span>${w.repeat(2)}</span><span>${w.repeat(2)}</span>`;
-
-/* numbers */
-const cio = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; cio.unobserve(e.target);
-  const b = e.target, to = +b.dataset.to, dec = +(b.dataset.dec || 0), suf = b.dataset.suf || '', t0 = performance.now(), D = RM ? 0 : 1800;
-  const step = t => { const q = D ? Math.min(1, (t - t0) / D) : 1, v = to * (1 - Math.pow(1 - q, 4)); b.textContent = v.toFixed(dec) + suf; if (q < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}), { threshold: .6 });
-$$('.num b').forEach(b => cio.observe(b));
 
 /* viewer: trailer (with sound) + stills */
 const viewer = $('#viewer'), vStage = $('#vStage'), vCap = $('#vCap');
@@ -57,16 +185,11 @@ const vShow = n => {
   $('#vPrev').hidden = $('#vNext').hidden = vList.length < 2;
 };
 const openViewer = (list, n) => { vList = list; viewer.showModal(); vShow(n); };
-viewer.addEventListener('close', () => { vStage.innerHTML = ''; prev && inView && play(prev); });
+viewer.addEventListener('close', () => { vStage.innerHTML = ''; });
 $('#vNext').onclick = () => vShow(vI + 1); $('#vPrev').onclick = () => vShow(vI - 1);
 let tx = 0; viewer.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
 viewer.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - tx; if (vList.length > 1 && Math.abs(dx) > 50 && !e.target.closest('video')) vShow(vI + (dx > 0 ? 1 : -1)); });
 viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') vShow(vI + 1); if (e.key === 'ArrowRight') vShow(vI - 1); });
-
-/* cinema: muted preview while on screen, full trailer with sound on tap */
-const prev = $('#trailerPrev'); let inView = false;
-new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (RM) return; inView && !viewer.open ? play(prev) : prev.pause(); }, { threshold: .35 }).observe($('#screen'));
-$$('[data-trailer]').forEach(b => b.addEventListener('click', () => { prev.pause(); openViewer([{ video: 'video/trailer_16x9.mp4', poster: 'img/c01.webp', t: 'تريلر CRISTIANO 7 · 116 BPM' }], 0); }));
 
 /* lookbook */
 $('#mosaic').innerHTML = CAMP.map(([src, t, s], n) => `<button type="button" class="rv" data-n="${n}"><img loading="lazy" decoding="async" src="${src}" alt="${esc(t + ' · ' + s)}"><figcaption><b><i>${String(n + 1).padStart(2, '0')}</i>${esc(t)}</b><small>${esc(s)}</small></figcaption></button>`).join('');
@@ -75,13 +198,15 @@ $('#mosaic').addEventListener('click', e => { const b = e.target.closest('button
 
 /* pieces grid + filter */
 const grid = $('#grid');
-grid.innerHTML = P.map(p => `<button type="button" class="card rv" data-k="${p.k}" data-cat="${p.cat}" aria-label="${esc(p.name)}">
+const LEG = ['monolith', 'mil', 'tallies', 'edicao'];
+const REST = P.filter(p => !LEG.includes(p.k));
+grid.innerHTML = REST.map(p => `<button type="button" class="card rv" data-k="${p.k}" data-cat="${p.cat}" aria-label="${esc(p.name)}">
   <div class="ph"><span class="no">${no[p.k]} / ${P.length}</span>
   <img loading="lazy" decoding="async" src="${p.imgs[0][0]}" alt="${esc(p.name + ' · ' + p.imgs[0][1])}">${p.imgs[1] ? `<img loading="lazy" decoding="async" src="${p.imgs[1][0]}" alt="">` : ''}</div>
   <h3>${esc(p.name)}</h3><div class="en">${esc(p.en)}</div>
   <div class="row"><span class="pr">${price(p)}</span><span class="go"><i class="dot" style="background:${COLOR[p.color] || '#888'}"></i>التفاصيل</span></div></button>`).join('');
-const CATS = [['all', 'الكل'], ['hoodie', 'الهوديات'], ['tee', 'التيشيرتات'], ['acc', 'الإكسسوارات'], ['canvas', 'اللوحة']];
-$('#chips').innerHTML = CATS.map(([c, t], i) => `<button type="button" class="chip" role="tab" data-c="${c}" aria-selected="${i === 0}">${t}<small>${c === 'all' ? P.length : P.filter(p => p.cat === c).length}</small></button>`).join('');
+const CATS = [['all', 'الكل'], ['hoodie', 'الهودي'], ['tee', 'التيشيرتات'], ['acc', 'الإكسسوارات']];
+$('#chips').innerHTML = CATS.map(([c, t], i) => `<button type="button" class="chip" role="tab" data-c="${c}" aria-selected="${i === 0}">${t}<small>${c === 'all' ? REST.length : REST.filter(p => p.cat === c).length}</small></button>`).join('');
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   $$('.chip').forEach(x => x.setAttribute('aria-selected', x === b));
