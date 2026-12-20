@@ -55,7 +55,6 @@
   <div class="hx-media" aria-hidden="true">
     <img class="hx-still" src="img/c01.webp" alt="" fetchpriority="high">
     <video class="hx-loop" id="heroLoop" src="video/cristiano7.mp4" poster="img/c01.webp" muted loop playsinline preload="auto"></video>
-    <div class="hx-slot" id="heroSlot"></div>
   </div>
   <div class="hx-veil" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
@@ -68,25 +67,6 @@
   </div>
   <div class="hx-ui" id="heroUi"></div>
 </section>
-
-<section class="film" id="film" aria-label="الفيلم الرسمي">
-  <div class="wrap">
-    <div class="film-head rv"><span class="kicker">الفيلم الرسمي · 116 BPM</span><h2>من نفق الملعب إلى أقواس لشبونة</h2></div>
-    <div class="film-box" id="filmBox"></div>
-  </div>
-</section>
-
-<template id="playerTpl">
-  <div class="player" id="player">
-    <video id="trailer" src="video/trailer_16x9.mp4" poster="img/c01.webp" playsinline loop preload="metadata"></video>
-    <div class="p-shade" aria-hidden="true"></div>
-    <div class="p-ui">
-      <button type="button" class="p-ic" id="pSound" aria-pressed="false" aria-label="تشغيل الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path class="w1" d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="mx" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/></svg></button>
-      <button type="button" class="p-ic" id="pFull" aria-label="عرض الفيلم بملء الشاشة مع الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></svg></button>
-    </div>
-    <div class="p-line" aria-hidden="true"><i id="pFill"></i></div>
-  </div>
-</template>
 
 <div class="marq" aria-hidden="true"><div id="mq"></div></div>
 

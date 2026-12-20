@@ -146,7 +146,38 @@ export function mountMachine(host, opts = {}) {
   const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .42), new THREE.MeshPhysicalMaterial({ map: plateTexture([['CRISTIANO RONALDO · GOLOS', 108, 164, 600, 20]], 2800, 320), transparent: true, metalness: .6, roughness: .35 }));
   topPlate.position.set(0, wy + fh / 2 + .4, fz + .005); machine.add(topPlate);
   const subPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .34), new THREE.MeshPhysicalMaterial({ map: plateTexture([['/ 1000  ·  MEROS EDIÇÃO Nº 7', 92, 164, 600, 16, '#c9b48e']], 2800, 320), transparent: true, metalness: .4, roughness: .5 }));
-  subPlate.position.set(0, wy - fh / 2 - .36, fz + .005); machine.add(subPlate);
+  subPlate.position.set(0, wy - fh / 2 - .29, fz + .005); machine.add(subPlate);
+
+  /* MEROS: the logo and name carved into the face, and the maker's line carved into the side */
+  // a mask (white where the metal is cut) becomes a recess: dark floor, shadow under the top edge, light on the bottom lip
+  function carve(w, h, drawMask, floor, cb) {
+    const mk = document.createElement('canvas'); mk.width = w; mk.height = h; drawMask(mk.getContext('2d'));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    const d = Math.max(3, Math.round(h * .03));
+    g.drawImage(mk, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = floor; g.fillRect(0, 0, w, h);
+    const edge = (dy, color, a) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d'); tg.fillStyle = color; tg.fillRect(0, 0, w, h); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(mk, 0, dy); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.drawImage(t, 0, 0); g.globalAlpha = 1; };
+    edge(d, '#000', .85); edge(-Math.ceil(d * .6), '#fff1cf', .55);
+    const bump = document.createElement('canvas'); bump.width = w; bump.height = h; const bg = bump.getContext('2d'); bg.fillStyle = '#fff'; bg.fillRect(0, 0, w, h); bg.filter = 'blur(' + Math.max(1, d * .5) + 'px) invert(1)'; bg.drawImage(mk, 0, 0);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    cb(map, new THREE.CanvasTexture(bump));
+  }
+  const carvedMat = new THREE.MeshPhysicalMaterial({ transparent: true, metalness: .85, roughness: .32, bumpScale: 2.5, depthWrite: false });
+  const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25 * 304 / 1228.8), carvedMat); logoPlane.visible = false;
+  logoPlane.position.set(0, -H / 2 + .33, fz + .004); machine.add(logoPlane);
+  if (opts.logoSVG) {
+    const img = new Image();
+    img.onload = () => carve(2048, Math.round(2048 * 304 / 1228.8), g => g.drawImage(img, 0, 0, g.canvas.width, g.canvas.height), '#b48a4a', (map, bump) => { carvedMat.map = map; carvedMat.bumpMap = bump; carvedMat.alphaMap = null; carvedMat.needsUpdate = true; logoPlane.visible = true; });
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(opts.logoSVG);
+  }
+  carve(2400, 160, g => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 62px LamaX, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; g.fillText('Made & Designed by MEROS  ·  MerosX.com', 1200, 84); }, '#a8885a', (map, bump) => {
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .14), new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 2, transparent: true, metalness: .85, roughness: .35, depthWrite: false }));
+    side.rotation.y = Math.PI / 2; side.position.set(W / 2 + .058, -H / 2 + .3, .2); machine.add(side);
+  });
+  // the same line, small, carved into the front corner so it reads without turning the machine
+  carve(2400, 160, g => { g.fillStyle = '#fff'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '600 64px LamaX, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText('Made & Designed by MEROS  ·  MerosX.com', 2380, 84); }, '#d2b07a', (map, bump) => {
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .127), new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 2, emissive: 0x2a1d0a, transparent: true, metalness: .85, roughness: .35, depthWrite: false }));
+    tag.position.set(W / 2 - .36 - .95, -H / 2 + .21, fz + .004); machine.add(tag);
+  });
 
   /* rivets */
   const rivetG = new THREE.SphereGeometry(.05, 16, 12);
@@ -291,7 +322,7 @@ export function mountMachine(host, opts = {}) {
     const t = clock.getElapsedTime();
     if (!drag) dragYaw *= .985;
     yaw += ((RM ? 0 : tx * .22) + dragYaw - yaw) * .06; pitch += ((RM ? 0 : ty * .08) - pitch) * .06;
-    rig.rotation.y = yaw + (RM ? 0 : Math.sin(t * .35) * .05); rig.rotation.x = pitch * .5;
+    rig.rotation.y = -.26 + yaw + (RM ? 0 : Math.sin(t * .35) * .05); rig.rotation.x = pitch * .5;
     emblemInner.rotation.y = RM ? 0 : Math.sin(t * .6) * .35;
     emblemInner.position.y = RM ? 0 : Math.sin(t * 1.1) * .03;
     glow.intensity = 4 + Math.sin(t * 2) * .8;

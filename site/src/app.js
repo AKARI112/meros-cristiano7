@@ -19,67 +19,10 @@ const ready = () => { if (isReady) return; isReady = true; document.body.classLi
 if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(ready, 200)); setTimeout(ready, 2400); }
 
 
-/* ---------- the trailer: plays by itself, sound on when the browser allows ---------- */
-const player = $('#playerTpl').content.firstElementChild.cloneNode(true);
-const tr = $('#trailer', player), pSound = $('#pSound', player), pFill = $('#pFill', player), pFull = $('#pFull', player);
-const wide = matchMedia('(min-width: 99999px)'); // the film always lives in its own section
+/* ---------- the hero film: the silent 9:16 loop, full screen on phones and framed on wide screens ---------- */
 const loopV = $('#heroLoop');
-let userMuted = false, userPaused = false, trVisible = false, tapped = false;
-function place() { const dest = $('#filmBox'); if (player.parentNode !== dest) dest.appendChild(player); watch(); }
-function soundUI() {
-  const on = !tr.muted;
-  pSound.setAttribute('aria-pressed', on); pSound.setAttribute('aria-label', on ? 'كتم الصوت' : 'تشغيل الصوت');
-  player.classList.toggle('loud', on);
-}
-async function startTrailer() {
-  if (userPaused || !isReady) return;
-  if (!userMuted) {
-    tr.muted = false;
-    try { await tr.play(); soundUI(); return; } catch (e) { /* the browser waits for a first tap */ }
-  }
-  tr.muted = true; soundUI();
-  try { await tr.play(); } catch (e) {}
-}
-let trIO;
-function watch() {
-  trIO && trIO.disconnect();
-  trIO = new IntersectionObserver(([e]) => { trVisible = e.isIntersecting; trVisible ? startTrailer() : tr.pause(); }, { threshold: .45 });
-  trIO.observe(player);
-}
-const unmute = () => { tr.muted = false; userMuted = false; userPaused = false; soundUI(); play(tr); };
-pSound.onclick = e => { e.stopPropagation(); if (tr.muted) unmute(); else { tr.muted = true; userMuted = true; soundUI(); } };
-const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
-function expand() {
-  unmute();
-  if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-  const f = player.requestFullscreen || player.webkitRequestFullscreen;
-  if (f) { const r = f.call(player); if (r && r.then) r.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); }
-  else if (tr.webkitEnterFullscreen) tr.webkitEnterFullscreen();
-}
-pFull.onclick = e => { e.stopPropagation(); expand(); };
-document.addEventListener('fullscreenchange', () => player.classList.toggle('full', !!isFull()));
-// a tap on the film: first tap brings the sound in, the next opens it full screen
-player.addEventListener('click', () => { if (tr.muted) unmute(); else expand(); });
-tr.addEventListener('timeupdate', () => { if (tr.duration) pFill.style.transform = `scaleX(${tr.currentTime / tr.duration})`; });
-// browsers allow sound only after a tap or a key; scrolling doesn't count. The first one anywhere on the page turns it on.
-const firstTap = e => {
-  if (e.target.closest && e.target.closest('.p-ui')) return;
-  ['pointerup', 'touchend', 'keydown', 'click'].forEach(ev => removeEventListener(ev, firstTap, true));
-  tapped = true;
-  if (!userMuted && trVisible && tr.muted) unmute();
-};
-['pointerup', 'touchend', 'keydown', 'click'].forEach(ev => addEventListener(ev, firstTap, true));
-place();
-addEventListener('c7ready', () => { trVisible && startTrailer(); if (!RM && !matchMedia('(min-width: 900px)').matches) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
-new IntersectionObserver(([e]) => { if (!isReady || RM || matchMedia('(min-width: 900px)').matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
-
-
-/* on wide screens the copy steps aside after a few seconds so the film plays clean; any movement brings it back */
-let cleanT = 0;
-const wake = () => { hero.classList.remove('clean'); clearTimeout(cleanT); cleanT = setTimeout(() => { if (wide.matches && !tr.paused && scrollY < 80) hero.classList.add('clean'); }, 5200); };
-['pointermove', 'touchstart', 'keydown'].forEach(ev => hero.addEventListener(ev, wake, { passive: true }));
-addEventListener('scroll', () => { if (scrollY > 80) hero.classList.remove('clean'); }, { passive: true });
-tr.addEventListener('play', wake); tr.addEventListener('pause', () => hero.classList.remove('clean'));
+addEventListener('c7ready', () => { if (RM) return; loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); });
+new IntersectionObserver(es => { const e = es[es.length - 1]; if (!isReady || RM) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
 
 /* ---------- the 1000-goal machine ---------- */
 const MILES = [
@@ -171,8 +114,8 @@ const loadMachine = async () => {
   try {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
     await document.fonts.ready;
-    const [mod, svg] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text())]);
-    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); } });
+    const [mod, svg, logoSVG] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text()), fetch('img/meros-logo.svg').then(r => r.text())]);
+    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); } });
     machineEl.classList.add('live');
   } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };
