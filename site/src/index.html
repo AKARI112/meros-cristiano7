@@ -45,7 +45,7 @@
 <header id="hd">
   <div class="wrap bar">
     <a class="logo" href="#top" aria-label="MEROS"><img src="img/meros.png" alt="MEROS" width="800" height="182"></a>
-    <nav aria-label="أقسام الصفحة"><a href="#counter">العدّاد</a><a href="#legacy">إرث الألف</a><a href="#lookbook">المشاهد</a><a href="#pieces">القطع</a><a href="#journey">المحطات</a></nav>
+    <nav aria-label="أقسام الصفحة"><a href="#counter">العدّاد</a><a href="#legacy">إرث الألف</a><a href="#lookbook">المشاهد</a><a href="#orb">الكرة</a><a href="#pieces">القطع</a><a href="#journey">المحطات</a></nav>
     <a class="btn sm" href="https://merosx.com/cristiano-7/c1896271611">تسوّق الكولكشن</a>
   </div>
 </header>
@@ -81,12 +81,10 @@
     <video id="trailer" src="video/trailer_16x9.mp4" poster="img/c01.webp" playsinline loop preload="metadata"></video>
     <div class="p-shade" aria-hidden="true"></div>
     <div class="p-ui">
-      <button type="button" class="p-sound" id="pSound" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b id="pSoundT">شغّل الصوت</b></button>
-      <button type="button" class="p-btn" id="pPlay" aria-label="إيقاف مؤقت"><span class="ic-pause" aria-hidden="true"></span></button>
-      <div class="p-bar" id="pBar" aria-hidden="true"><i id="pFill"></i></div>
-      <span class="p-time" id="pTime" dir="ltr">0:00 / 0:28</span>
-      <button type="button" class="p-btn" id="pFull" aria-label="ملء الشاشة"><span class="ic-full" aria-hidden="true"></span></button>
+      <button type="button" class="p-ic" id="pSound" aria-pressed="false" aria-label="تشغيل الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path class="w1" d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="mx" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/></svg></button>
+      <button type="button" class="p-ic" id="pFull" aria-label="عرض الفيلم بملء الشاشة مع الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></svg></button>
     </div>
+    <div class="p-line" aria-hidden="true"><i id="pFill"></i></div>
   </div>
 </template>
 
@@ -101,7 +99,10 @@
   </div>
   <div class="machine" id="machine">
     <div class="m-fallback" aria-hidden="true"><svg viewBox="0 0 1140 1320"><use href="#cr7"/></svg><b dir="ltr">0991</b></div>
-    <button type="button" class="m-press" id="mPress"><span class="pulse" aria-hidden="true"></span>اضغط على العدّاد</button>
+    <button type="button" class="m-press" id="mPress" aria-label="اضغط على العدّاد ليخرج لوح التاريخ">
+      <span class="mp-plate" aria-hidden="true"><i class="mp-screw"></i><span class="mp-ring"><span class="mp-dome"><b dir="ltr">Nº 7</b></span></span><i class="mp-screw"></i></span>
+      <span class="mp-label"><b>اضغط العدّاد</b><small dir="ltr">PREMA · 0991 → 1000</small></span>
+    </button>
   </div>
   <div class="wrap ctr-facts">
     <div><b dir="ltr">991</b><span>هدفاً رسمياً حتى 16 ديسمبر 2026</span></div>
@@ -116,7 +117,7 @@
       <h3 id="plH"><span dir="ltr">0001 → 0991</span>سجلّ الطريق إلى الألف</h3>
       <ol class="pl-list" id="plList"></ol>
       <div class="pl-next"><b dir="ltr">1000</b><span>اللحظة القادمة. لم تُكتب بعد.</span></div>
-      <div class="pl-foot"><span>المصادر: ESPN، The National، Olympics.com، LiveScore</span><button type="button" class="btn sm" id="plClose">أعد اللوح</button></div>
+      <div class="pl-foot"><span>المصادر: ESPN، The National، Olympics.com، LiveScore</span><span class="pl-acts"><button type="button" class="btn sm" id="plShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك اللوح</button><button type="button" class="btn ghost sm" id="plClose">أعد اللوح</button></span></div>
     </article>
   </div>
 </section>
@@ -141,6 +142,11 @@
   </div>
 </section>
 
+<section class="orb" id="orb" aria-labelledby="orbH">
+  <div class="wrap orb-head rv"><span class="kicker">كرة الأرشيف · 360°</span><h2 id="orbH">لحظات الكولكشن في كرة واحدة</h2><p>اسحب الكرة لتدور بين صور الكولكشن. في قلبها شعار ميروس، ومع الدوران يظهر شعار CRISTIANO 7.</p></div>
+  <div class="orb-stage" id="orbStage"><div class="orb-flat" id="orbFlat" aria-hidden="true"></div><span class="orb-hint">اسحب للتدوير · المس أي صورة لفتحها</span></div>
+</section>
+
 <section id="pieces" class="pieces">
   <div class="wrap">
     <div class="head rv"><div><span class="kicker">بقية الكولكشن</span><h2>كل قطعة، رقم واحد</h2></div><p>تيشيرتات قطن 100%، هودي GOAT 7، كاب، ماوس باد. المس أي قطعة لترى صورها وتفاصيلها، والطلب من متجر ميروس.</p></div>
@@ -156,15 +162,17 @@
   </div>
 </section>
 
-<section id="craft" class="craft">
+<section id="pitch" class="pitch" aria-labelledby="ptH">
   <div class="wrap">
-    <div class="head rv"><div><span class="kicker">معايير ميروس</span><h2>تفاصيل صُنعت لتدوم</h2></div><p>أربع ضمانات ثابتة في كل قطعة من كولكشن CRISTIANO 7.</p></div>
-    <div class="craft-g">
-      <article class="rv"><img loading="lazy" src="img/icons/cotton.png" alt="" width="48" height="48"><h3>قطن 100% عالي الكثافة</h3><p>خامات ناعمة ومتينة تحافظ على قوام الهودي والتيشيرت وراحتهما في اللبس اليومي.</p></article>
-      <article class="rv"><img loading="lazy" src="img/icons/print.png" alt="" width="48" height="48"><h3>طباعة مسطّحة عالية الثبات</h3><p>أحبار دقيقة بتباين لوني عميق لا تبهت ولا تتشقق مع الغسيل المتكرر وفق تعليمات العناية.</p></article>
-      <article class="rv"><img loading="lazy" src="img/icons/edition.png" alt="" width="48" height="48"><h3>إصدار موثّق من ميروس</h3><p>تصاميم أرشيفية حصرية تحمل توقيع ميروس البصري بعيداً عن التصاميم المكررة.</p></article>
-      <article class="rv"><img loading="lazy" src="img/icons/shipping.png" alt="" width="48" height="48"><h3>شحن سريع لجميع مدن المملكة</h3><p>تجهيز وتغليف بعناية مع تتبّع فوري للطلب وخيارات دفع آمنة عبر متجر ميروس في سلة.</p></article>
+    <span class="kicker rv">قبل الألف</span>
+    <h2 id="ptH" class="pt-lines"><span class="rv">الهدف الألف سيُسجَّل</span><span class="rv"><em>مرة واحدة</em> في التاريخ.</span></h2>
+    <div class="pt-grid">
+      <p class="rv"><b dir="ltr">09</b>تسعة أهداف فقط تفصله عن الرقم الذي لم يصل إليه أحد. ارتدِ الحكاية الآن، قبل أن تصبح ذكرى.</p>
+      <p class="rv"><b dir="ltr">07</b>من فونشال إلى الرياض، كل قطعة تحمل مدينة ورقماً ولحظة. لا تشبه ما في الأسواق، ولا تُرتدى إلا بثقة.</p>
+      <p class="rv"><b dir="ltr">1000</b>حين يسأل العالم أين كنت ليلة الألف، ستكون الإجابة على كتفك.</p>
     </div>
+    <ul class="pt-promise rv"><li>قطن 100%</li><li>طباعة لا تبهت</li><li>شحن لكل مدن المملكة</li><li>دفع آمن عبر سلة</li></ul>
+    <a class="btn rv" href="https://merosx.com/cristiano-7/c1896271611">اطلب قطعتك قبل الألف</a>
   </div>
 </section>
 

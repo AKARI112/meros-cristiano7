@@ -43,15 +43,15 @@ class Sfx {
 
 /* ---------- textures drawn in canvas, using the page's Lama fonts ---------- */
 function drumTexture(renderer, rot = Math.PI / 2, squash = .6) {
-  const cell = 256, cw = cell * 10, ch = 256, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const cell = 400, cw = cell * 10, ch = 400, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, '#0b0b0c'); grd.addColorStop(.5, '#1d1d20'); grd.addColorStop(1, '#0b0b0c');
   g.fillStyle = grd; g.fillRect(0, 0, cw, ch);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 200px LamaX, "Lama Sans", sans-serif';
   for (let d = 0; d < 10; d++) {
     const x = (d + .5) * cell;
-    g.save(); g.translate(x, ch / 2); g.rotate(rot); g.scale(squash, 1); g.fillStyle = '#f1e9d8'; g.font = '800 230px LamaX, "Lama Sans", sans-serif'; g.fillText(String(d), 0, 14); g.restore();
-    g.fillStyle = 'rgba(201,164,106,.4)'; g.fillRect(d * cell - 1, 0, 3, ch);
+    g.save(); g.translate(x, ch / 2); g.rotate(rot); g.scale(squash, 1); g.fillStyle = '#f1e9d8'; g.font = '800 360px LamaX, "Lama Sans", sans-serif'; g.fillText(String(d), 0, 22); g.restore();
+    g.fillStyle = 'rgba(201,164,106,.4)'; g.fillRect(d * cell - 2, 0, 5, ch);
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
 }
@@ -72,11 +72,11 @@ export function mountMachine(host, opts = {}) {
   const COUNT = opts.count ?? 991;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: small ? 'default' : 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 2.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = !small; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   host.prepend(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = -1; renderer.domElement.remove(); opts.onLost && opts.onLost(); });
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -127,7 +127,7 @@ export function mountMachine(host, opts = {}) {
   const sideMat = new THREE.MeshPhysicalMaterial({ color: 0x9a7a48, metalness: 1, roughness: .3 });
   const R = .75, dw = .78, gap = .1, drums = [];
   for (let i = 0; i < 4; i++) {
-    const g = new THREE.CylinderGeometry(R, R, dw, 64, 1, true);
+    const g = new THREE.CylinderGeometry(R, R, dw, 128, 1, true);
     const m = new THREE.Mesh(g, drumMat);
     const pivot = new THREE.Group(); pivot.position.set((i - 1.5) * (dw + gap), wy, fz - R - .08);
     m.rotation.z = Math.PI / 2; pivot.add(m);
@@ -143,9 +143,9 @@ export function mountMachine(host, opts = {}) {
   hair.position.set(0, wy, fz + .06); machine.add(hair);
 
   /* engraved plates */
-  const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .42), new THREE.MeshPhysicalMaterial({ map: plateTexture([['CRISTIANO RONALDO · GOLOS', 54, 82, 600, 10]], 1400, 160), transparent: true, metalness: .6, roughness: .35 }));
+  const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .42), new THREE.MeshPhysicalMaterial({ map: plateTexture([['CRISTIANO RONALDO · GOLOS', 108, 164, 600, 20]], 2800, 320), transparent: true, metalness: .6, roughness: .35 }));
   topPlate.position.set(0, wy + fh / 2 + .4, fz + .005); machine.add(topPlate);
-  const subPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .34), new THREE.MeshPhysicalMaterial({ map: plateTexture([['/ 1000  ·  MEROS EDIÇÃO Nº 7', 46, 82, 600, 8, '#c9b48e']], 1400, 160), transparent: true, metalness: .4, roughness: .5 }));
+  const subPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .34), new THREE.MeshPhysicalMaterial({ map: plateTexture([['/ 1000  ·  MEROS EDIÇÃO Nº 7', 92, 164, 600, 16, '#c9b48e']], 2800, 320), transparent: true, metalness: .4, roughness: .5 }));
   subPlate.position.set(0, wy - fh / 2 - .36, fz + .005); machine.add(subPlate);
 
   /* rivets */
@@ -154,7 +154,7 @@ export function mountMachine(host, opts = {}) {
 
   /* plaque slot + plaque */
   const slot = new THREE.Mesh(new THREE.BoxGeometry(2.4, .07, .3), black); slot.position.set(0, -H / 2 + .07, fz - .05); machine.add(slot);
-  const plaque = new THREE.Mesh(new RoundedBoxGeometry(2.2, 1.2, .05, 3, .02), new THREE.MeshPhysicalMaterial({ map: plateTexture([['0001 → 0991', 110, 170, 800, 6, '#3a2a14'], ['THE ROAD TO 1000', 54, 300, 600, 12, '#3a2a14']], 1024, 512, '#3a2a14', '#c9a46a'), metalness: .75, roughness: .38 }));
+  const plaque = new THREE.Mesh(new RoundedBoxGeometry(2.2, 1.2, .05, 3, .02), new THREE.MeshPhysicalMaterial({ map: plateTexture([['MEROS · EDIÇÃO Nº 7', 64, 150, 600, 18, '#4a3416'], ['0001 → 0991', 230, 470, 800, 10, '#2c1f0e'], ['THE ROAD TO 1000', 92, 720, 600, 24, '#4a3416'], ['CRISTIANO RONALDO', 64, 860, 600, 20, '#5a3f18']], 2048, 1024, '#3a2a14', '#c9a46a'), metalness: .75, roughness: .38 }));
   plaque.position.set(0, -H / 2 + .1, fz - .05); plaque.visible = false; machine.add(plaque);
 
   /* crank on the right side */
@@ -176,7 +176,7 @@ export function mountMachine(host, opts = {}) {
     data.paths.forEach(p => {
       const isStar = (p.userData?.node?.id || '').includes('star');
       const shapes = p.toShapes(true);
-      const geo = new THREE.ExtrudeGeometry(shapes, { depth: isStar ? 70 : 90, bevelEnabled: true, bevelThickness: 8, bevelSize: 6, bevelSegments: small ? 1 : 3, curveSegments: small ? 6 : 10 });
+      const geo = new THREE.ExtrudeGeometry(shapes, { depth: isStar ? 70 : 90, bevelEnabled: true, bevelThickness: 8, bevelSize: 6, bevelSegments: 4, curveSegments: 18 });
       const mesh = new THREE.Mesh(geo, isStar ? ruby : enamel);
       mesh.scale.set(sc, -sc, sc); mesh.position.set(-vb[2] / 2 * sc, vb[3] * sc, isStar ? .02 : -45 * sc);
       mesh.castShadow = true; emblemInner.add(mesh);
@@ -185,7 +185,7 @@ export function mountMachine(host, opts = {}) {
 
   /* floor + lights */
   const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.ShadowMaterial({ opacity: .55 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -H / 2 - .23; floor.receiveShadow = true; rig.add(floor);
-  const key = new THREE.SpotLight(0xffe2b8, 60, 30, .5, .6, 1.4); key.position.set(-4, 7, 6); key.target = machine; key.castShadow = true; key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024); key.shadow.bias = -.0004; scene.add(key);
+  const key = new THREE.SpotLight(0xffe2b8, 60, 30, .5, .6, 1.4); key.position.set(-4, 7, 6); key.target = machine; key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; scene.add(key);
   const rim = new THREE.DirectionalLight(0x9fb8ff, 1.2); rim.position.set(5, 3, -5); scene.add(rim);
   const fill = new THREE.HemisphereLight(0xfff3e0, 0x101012, .35); scene.add(fill);
   const glow = new THREE.PointLight(0xffe7c0, 5, 5, 2); glow.position.set(0, wy + .9, fz + .9); scene.add(glow);
@@ -297,7 +297,7 @@ export function mountMachine(host, opts = {}) {
     glow.intensity = 4 + Math.sin(t * 2) * .8;
     renderer.render(scene, camera);
   }
-  new IntersectionObserver(([e]) => {
+  new IntersectionObserver(es => { const e = es[es.length - 1];
     visible = e.isIntersecting;
     if (raf === -1) return;
     if (visible) { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } roll(); }
@@ -307,4 +307,150 @@ export function mountMachine(host, opts = {}) {
   setDrums();
   if (/debug/.test(location.search)) window.__c7 = { THREE, scene, drums, drumMat, drumTex, pane, shade, hair, camera, renderer };
   return { press, retract, roll, get plaqueOut() { return plaqueOut; } };
+}
+
+/* ---------- the sphere: collection photos on a spinning shell, MEROS at the core, turning to the 7 ---------- */
+const SPH_VERT = `
+varying vec2 vUv; varying float vDepth;
+void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+const SPH_FRAG = `
+uniform sampler2D uMap; uniform float uHas; uniform vec2 uHalf; uniform float uRad; uniform float uDim; uniform float uOp;
+varying vec2 vUv;
+float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q,0.0)) + min(max(q.x,q.y),0.0) - r; }
+void main(){
+  vec2 p = (vUv - .5) * 2.0 * uHalf;
+  float d = sdRound(p, uHalf, uRad);
+  float a = 1.0 - smoothstep(-0.012, 0.0, d);
+  vec3 col = mix(vec3(.08,.08,.09), texture2D(uMap, vUv).rgb, uHas);
+  float rim = smoothstep(-0.03, -0.006, d) * a;
+  col = mix(col, vec3(.89,.77,.56), rim * .55);
+  col *= uDim;
+  gl_FragColor = vec4(col, a * uOp);
+}`;
+
+function shrinkTo(img, max = 512) {
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+}
+
+export function mountSphere(host, opts = {}) {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const small = matchMedia('(max-width: 700px)').matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  host.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  const camera = new THREE.PerspectiveCamera(36, 1, .1, 100);
+  const rig = new THREE.Group(); scene.add(rig);
+
+  const R = 3.3, N = opts.images.length;
+  /* core: glass sphere + wire halo + a medallion with MEROS on one face and the 7 on the other */
+  const coreR = 1.12;
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(coreR, 64, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .08, transparent: true, opacity: .14, envMapIntensity: 1.6, clearcoat: 1, depthWrite: false }));
+  scene.add(glass);
+  const halo = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(coreR * 1.45, 2)), new THREE.LineBasicMaterial({ color: 0xc9a46a, transparent: true, opacity: .22 }));
+  scene.add(halo);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(226,196,143,.55)'); gr.addColorStop(.4, 'rgba(201,164,106,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.set(5.2, 5.2, 1); scene.add(glow);
+
+  const medal = new THREE.Group(); medal.scale.setScalar(1.3); scene.add(medal);
+  const gold = new THREE.MeshPhysicalMaterial({ color: 0xc9a46a, metalness: 1, roughness: .22, clearcoat: .4 });
+  const enamel = new THREE.MeshPhysicalMaterial({ color: 0xf1ece2, roughness: .25, clearcoat: 1 });
+  const ruby = new THREE.MeshPhysicalMaterial({ color: 0xc8262e, roughness: .18, clearcoat: 1 });
+  const dark = new THREE.MeshPhysicalMaterial({ color: 0x101012, metalness: .8, roughness: .35 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(.72, .72, .1, 96), dark); disc.rotation.x = Math.PI / 2; medal.add(disc);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.72, .035, 24, 128), gold); medal.add(ring);
+  const addSVG = (svg, height, z, flip, matFor) => {
+    const data = new SVGLoader().parse(svg);
+    const vb = (svg.match(/viewBox="([\d.\s-]+)"/) || [, '0 0 100 100'])[1].split(/\s+/).map(Number);
+    const sc = height / vb[3]; const g = new THREE.Group();
+    data.paths.forEach(p => {
+      const geo = new THREE.ExtrudeGeometry(p.toShapes(true), { depth: .05 / sc, bevelEnabled: true, bevelThickness: .008 / sc, bevelSize: .005 / sc, bevelSegments: 3, curveSegments: 18 });
+      const m = new THREE.Mesh(geo, matFor(p)); m.scale.set(sc, -sc, sc); m.position.set(-(vb[0] + vb[2] / 2) * sc, (vb[1] + vb[3] / 2) * sc, 0); g.add(m);
+    });
+    g.position.z = z; if (flip) g.rotation.y = Math.PI; medal.add(g); return g;
+  };
+  if (opts.merosSVG) addSVG(opts.merosSVG, .92, .05, false, () => gold);
+  if (opts.markSVG) addSVG(opts.markSVG, .98, -.05, true, p => ((p.userData?.node?.id || '').includes('star') ? ruby : enamel));
+  const light = new THREE.PointLight(0xffe7c0, 14, 12, 2); light.position.set(1.5, 2, 4); scene.add(light);
+  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x0a0a0c, .6));
+
+  /* nodes on a fibonacci shell, wired to the core */
+  const nodes = [], linePos = new Float32Array(N * 6);
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe2c48f, transparent: true, opacity: .28 }));
+  lines.geometry.setAttribute('position', new THREE.BufferAttribute(linePos, 3)); rig.add(lines);
+  const gold3 = new THREE.Vector3();
+  const loader = new THREE.ImageLoader();
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i + .5) / N * 2, rr = Math.sqrt(1 - y * y), th = i * Math.PI * (3 - Math.sqrt(5));
+    const dir = new THREE.Vector3(Math.cos(th) * rr, y, Math.sin(th) * rr);
+    const h = small ? 1.05 : .98, w = h * .78;
+    const mat = new THREE.ShaderMaterial({ vertexShader: SPH_VERT, fragmentShader: SPH_FRAG, transparent: true, depthWrite: true, side: THREE.DoubleSide,
+      uniforms: { uMap: { value: null }, uHas: { value: 0 }, uHalf: { value: new THREE.Vector2(w / 2, h / 2) }, uRad: { value: .06 }, uDim: { value: 1 }, uOp: { value: 0 } } });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.copy(dir).multiplyScalar(R); mesh.userData = { i, dir, base: dir.clone().multiplyScalar(R), pull: 0 };
+    rig.add(mesh); nodes.push(mesh);
+    loader.load(opts.images[i], img => {
+      // cover-crop to the plate's 0.78 ratio, then shrink so phones keep their memory
+      const c = shrinkTo(img, small ? 384 : 512), want = .78, have = c.width / c.height;
+      const out = document.createElement('canvas'); const ow = have > want ? Math.round(c.height * want) : c.width, oh = have > want ? c.height : Math.round(c.width / want);
+      out.width = ow; out.height = oh; out.getContext('2d').drawImage(c, (c.width - ow) / 2, (c.height - oh) * .35, ow, oh, 0, 0, ow, oh);
+      const t = new THREE.CanvasTexture(out); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      mat.uniforms.uMap.value = t; mat.uniforms.uHas.value = 1;
+    });
+  }
+
+  /* camera + resize */
+  function fit() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; const need = (R + .75) / Math.tan(camera.fov * Math.PI / 360); camera.position.set(0, 0, camera.aspect < 1 ? need / camera.aspect * .92 : need * 1.02); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); }
+  new ResizeObserver(fit).observe(host); fit();
+
+  /* pointer: drag orbit with inertia, hover lifts a plate, click opens it */
+  const el = renderer.domElement; el.style.touchAction = 'pan-y'; el.style.cursor = 'grab';
+  let yaw = 0, pitch = .15, vy = RM ? 0 : .0025, vp = 0, drag = null, moved = 0, hover = -1;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pick = e => { const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(nodes, false).find(h => h.object.material.uniforms.uDim.value > .55); return hit ? hit.object.userData.i : -1; };
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch, t: performance.now() }; moved = 0; el.style.cursor = 'grabbing'; });
+  addEventListener('pointermove', e => {
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy)); const ny = drag.yaw + dx * .006, np = Math.max(-.9, Math.min(.9, drag.pitch + dy * .004)); vy = ny - yaw; vp = np - pitch; yaw = ny; pitch = np; }
+    else if (e.target === el) { hover = pick(e); el.style.cursor = hover >= 0 ? 'pointer' : 'grab'; }
+  });
+  addEventListener('pointerup', e => { if (!drag) return; el.style.cursor = 'grab'; if (moved < 6) { const i = pick(e); if (i >= 0 && opts.onPick) opts.onPick(i); } drag = null; if (Math.abs(vy) < .0025) vy = RM ? 0 : .0025 * Math.sign(vy || 1); });
+  el.addEventListener('pointerleave', () => { hover = -1; });
+
+  /* frame loop, only while on screen */
+  const qCam = new THREE.Quaternion(), tmp = new THREE.Vector3(), camDir = new THREE.Vector3();
+  let raf = 0; const t0 = performance.now();
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const t = (now - t0) / 1000;
+    if (!drag) { yaw += vy; pitch += vp; vp *= .92; if (Math.abs(vy) > .0026) vy *= .96; pitch += (.15 - pitch) * .01; }
+    rig.rotation.set(pitch, yaw, 0, 'YXZ');
+    halo.rotation.y = -t * .08; halo.rotation.x = t * .03;
+    // the medallion turns on its own: MEROS faces you, then the 7
+    medal.rotation.y = RM ? 0 : t * .55; medal.position.y = RM ? 0 : Math.sin(t * 1.2) * .04;
+    camera.getWorldDirection(camDir);
+    qCam.copy(camera.quaternion);
+    let li = 0;
+    for (const m of nodes) {
+      const u = m.userData, target = hover === u.i ? 1 : 0; u.pull += (target - u.pull) * .15;
+      m.position.copy(u.base).multiplyScalar(1 + u.pull * .08);
+      // face the camera: undo the rig's rotation, then copy the camera's
+      m.quaternion.copy(rig.quaternion).invert().multiply(qCam);
+      m.scale.setScalar(1 + u.pull * .22);
+      m.getWorldPosition(tmp); const facing = tmp.clone().normalize().dot(camDir.clone().negate());
+      const dim = .35 + .65 * Math.max(0, (facing + .25) / 1.25);
+      m.material.uniforms.uDim.value = dim; m.material.uniforms.uOp.value += ((m.material.uniforms.uHas.value ? 1 : .4) - m.material.uniforms.uOp.value) * .06;
+      m.renderOrder = Math.round(dim * 100);
+      const k = coreR * 1.02 / R; linePos[li++] = u.base.x * k; linePos[li++] = u.base.y * k; linePos[li++] = u.base.z * k; linePos[li++] = m.position.x; linePos[li++] = m.position.y; linePos[li++] = m.position.z;
+    }
+    lines.geometry.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  new IntersectionObserver(es => { const e = es[es.length - 1]; if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(frame); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } }, { threshold: .1 }).observe(host);
+  if (/debug/.test(location.search)) window.__orb = { renderer, scene, camera, nodes, medal, rig, get raf() { return raf; } };
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = 0; renderer.domElement.remove(); opts.onLost && opts.onLost(); });
+  return {};
 }

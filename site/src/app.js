@@ -21,27 +21,21 @@ if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(r
 
 /* ---------- the trailer: plays by itself, sound on when the browser allows ---------- */
 const player = $('#playerTpl').content.firstElementChild.cloneNode(true);
-const tr = $('#trailer', player), pSound = $('#pSound', player), pSoundT = $('#pSoundT', player), pPlay = $('#pPlay', player), pFill = $('#pFill', player), pTime = $('#pTime', player), pBar = $('#pBar', player);
-const wide = matchMedia('(min-width: 99999px)'); // the film now always lives in its own section, so its own titles never sit under the page copy
+const tr = $('#trailer', player), pSound = $('#pSound', player), pFill = $('#pFill', player), pFull = $('#pFull', player);
+const wide = matchMedia('(min-width: 99999px)'); // the film always lives in its own section
 const loopV = $('#heroLoop');
-let userMuted = false, userPaused = false, trVisible = false;
-const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-function place() {
-  const dest = wide.matches ? $('#heroSlot') : $('#filmBox');
-  if (player.parentNode !== dest) { dest.appendChild(player); }
-  document.body.classList.toggle('wide-hero', wide.matches);
-  watch();
-}
+let userMuted = false, userPaused = false, trVisible = false, tapped = false;
+function place() { const dest = $('#filmBox'); if (player.parentNode !== dest) dest.appendChild(player); watch(); }
 function soundUI() {
   const on = !tr.muted;
-  pSound.setAttribute('aria-pressed', on); pSound.classList.toggle('on', on);
-  pSoundT.textContent = on ? 'إيقاف الصوت' : 'شغّل الصوت';
+  pSound.setAttribute('aria-pressed', on); pSound.setAttribute('aria-label', on ? 'كتم الصوت' : 'تشغيل الصوت');
+  player.classList.toggle('loud', on);
 }
 async function startTrailer() {
   if (userPaused || !isReady) return;
   if (!userMuted) {
     tr.muted = false;
-    try { await tr.play(); soundUI(); return; } catch (e) { /* the browser wants a tap first */ }
+    try { await tr.play(); soundUI(); return; } catch (e) { /* the browser waits for a first tap */ }
   }
   tr.muted = true; soundUI();
   try { await tr.play(); } catch (e) {}
@@ -52,26 +46,29 @@ function watch() {
   trIO = new IntersectionObserver(([e]) => { trVisible = e.isIntersecting; trVisible ? startTrailer() : tr.pause(); }, { threshold: .45 });
   trIO.observe(player);
 }
-pSound.onclick = () => {
-  tr.muted = !tr.muted; userMuted = tr.muted;
-  if (!tr.muted && tr.paused) { userPaused = false; play(tr); }
-  soundUI();
-};
-pPlay.onclick = () => { if (tr.paused) { userPaused = false; play(tr); } else { userPaused = true; tr.pause(); } };
-tr.addEventListener('play', () => { player.classList.remove('paused'); pPlay.setAttribute('aria-label', 'إيقاف مؤقت'); });
-tr.addEventListener('pause', () => { player.classList.add('paused'); pPlay.setAttribute('aria-label', 'تشغيل'); });
-tr.addEventListener('timeupdate', () => { if (!tr.duration) return; pFill.style.transform = `scaleX(${tr.currentTime / tr.duration})`; pTime.textContent = `${fmt(tr.currentTime)} / ${fmt(tr.duration)}`; });
-pBar.addEventListener('click', e => { const r = pBar.getBoundingClientRect(); const q = (e.clientX - r.left) / r.width; if (tr.duration) tr.currentTime = q * tr.duration; });
-$('#pFull', player).onclick = () => { const f = player.requestFullscreen || player.webkitRequestFullscreen; if (document.fullscreenElement) document.exitFullscreen(); else if (f) f.call(player); else if (tr.webkitEnterFullscreen) tr.webkitEnterFullscreen(); };
-tr.addEventListener('click', () => pPlay.click());
-// first tap anywhere on the page turns the sound on, unless they muted it themselves
+const unmute = () => { tr.muted = false; userMuted = false; userPaused = false; soundUI(); play(tr); };
+pSound.onclick = e => { e.stopPropagation(); if (tr.muted) unmute(); else { tr.muted = true; userMuted = true; soundUI(); } };
+const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+function expand() {
+  unmute();
+  if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const f = player.requestFullscreen || player.webkitRequestFullscreen;
+  if (f) { const r = f.call(player); if (r && r.then) r.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); }
+  else if (tr.webkitEnterFullscreen) tr.webkitEnterFullscreen();
+}
+pFull.onclick = e => { e.stopPropagation(); expand(); };
+document.addEventListener('fullscreenchange', () => player.classList.toggle('full', !!isFull()));
+// a tap on the film: first tap brings the sound in, the next opens it full screen
+player.addEventListener('click', () => { if (tr.muted) unmute(); else expand(); });
+tr.addEventListener('timeupdate', () => { if (tr.duration) pFill.style.transform = `scaleX(${tr.currentTime / tr.duration})`; });
+// browsers allow sound only after a tap or a key; scrolling doesn't count. The first one anywhere on the page turns it on.
 const firstTap = e => {
-  if (e.target.closest('.p-ui')) return;
-  removeEventListener('pointerdown', firstTap, true);
-  if (!userMuted && trVisible && tr.muted) { tr.muted = false; soundUI(); play(tr); }
+  if (e.target.closest && e.target.closest('.p-ui')) return;
+  ['pointerup', 'touchend', 'keydown', 'click'].forEach(ev => removeEventListener(ev, firstTap, true));
+  tapped = true;
+  if (!userMuted && trVisible && tr.muted) unmute();
 };
-addEventListener('pointerdown', firstTap, true);
-wide.addEventListener('change', place);
+['pointerup', 'touchend', 'keydown', 'click'].forEach(ev => addEventListener(ev, firstTap, true));
 place();
 addEventListener('c7ready', () => { trVisible && startTrailer(); if (!RM && !matchMedia('(min-width: 900px)').matches) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
 new IntersectionObserver(([e]) => { if (!isReady || RM || matchMedia('(min-width: 900px)').matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
@@ -114,7 +111,62 @@ function hidePlaque() {
   machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
 }
 $('#plClose').onclick = hidePlaque;
-$('#mPress').onclick = () => { if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
+
+/* share the plaque as a picture: MEROS, the road to 1000, a few pieces, and the invitation to order */
+const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+function cover(g, im, x, y, w, h, fy = .4) { const r = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / r, sh = h / r; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, x, y, w, h); }
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+async function plaqueImage() {
+  await document.fonts.ready;
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v3/06_B1_stadium_tunnel.jpg', 'img/v3/05_L1_belem_colonnade.jpg', 'img/v3/07_B1_turin_arcade.jpg', 'img/cr7-mark.svg'].map(loadImg));
+  g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
+  // three pieces across the top
+  const ph = 430, gw = (W - 80 - 24) / 3;
+  [a, b, d].forEach((im, i) => { g.save(); rrect(g, 40 + i * (gw + 12), 40, gw, ph, 22); g.clip(); cover(g, im, 40 + i * (gw + 12), 40, gw, ph); g.restore(); });
+  const fade = g.createLinearGradient(0, 300, 0, 520); fade.addColorStop(0, 'rgba(8,9,10,0)'); fade.addColorStop(1, '#08090a'); g.fillStyle = fade; g.fillRect(0, 300, W, 220);
+  // the brass plaque
+  const px = 70, py = 400, pw = W - 140, phh = 640;
+  const brass = g.createLinearGradient(px, py, px + pw, py + phh); brass.addColorStop(0, '#e9cf98'); brass.addColorStop(.35, '#c9a46a'); brass.addColorStop(.7, '#9c7a43'); brass.addColorStop(1, '#d9b980');
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; g.shadowOffsetY = 30; rrect(g, px, py, pw, phh, 26); g.fillStyle = brass; g.fill(); g.restore();
+  g.strokeStyle = 'rgba(60,40,15,.55)'; g.lineWidth = 3; rrect(g, px + 18, py + 18, pw - 36, phh - 36, 16); g.stroke();
+  [[px + 36, py + 36], [px + pw - 36, py + 36], [px + 36, py + phh - 36], [px + pw - 36, py + phh - 36]].forEach(([x, y]) => { const sg = g.createRadialGradient(x - 3, y - 3, 1, x, y, 11); sg.addColorStop(0, '#fff2cf'); sg.addColorStop(1, '#6d5228'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,25,8,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.stroke(); });
+  const ink = '#2b1d0b';
+  g.textAlign = 'center'; g.fillStyle = ink;
+  g.font = '600 26px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('MEROS · EDIÇÃO Nº 7', W / 2, py + 92);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  g.font = '800 88px LamaX'; g.fillText('0001 → 0991', W / 2, py + 200);
+  g.direction = 'rtl'; g.font = '500 40px Lama'; g.fillText('سجلّ الطريق إلى الألف', W / 2, py + 266);
+  const rows = [['0001', 'أكتوبر 2002 · سبورتنغ لشبونة'], ['0600', 'يونيو 2017 · نهائي دوري الأبطال'], ['0900', 'سبتمبر 2024 · البرتغال ضد كرواتيا'], ['0991', 'ديسمبر 2026 · النصر 4-2 الفيحاء']];
+  g.strokeStyle = 'rgba(43,29,11,.35)'; g.lineWidth = 2;
+  rows.forEach(([n, t], i) => { const y = py + 352 + i * 58; g.beginPath(); g.moveTo(px + 80, y - 40); g.lineTo(px + pw - 80, y - 40); g.stroke(); g.textAlign = 'right'; g.direction = 'rtl'; g.font = '500 31px Lama'; g.fillText(t, px + pw - 90, y); g.textAlign = 'left'; g.direction = 'ltr'; g.font = '800 34px LamaX'; g.fillText(n, px + 90, y); });
+  g.textAlign = 'center'; g.direction = 'rtl'; g.font = '500 34px Lama'; g.fillText('بقيت تسعة أهداف على الألف', W / 2, py + phh - 50);
+  // the invitation
+  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '500 52px Lama'; g.fillText('سارع بشراء كولكشن كريستيانو', W / 2, 1120);
+  g.fillStyle = '#e2c48f'; g.font = '500 36px Lama'; g.fillText('حصرياً من متجر ميروس', W / 2, 1176);
+  g.direction = 'ltr';
+  const lh = 44, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, 70, 1270 - lh / 2, lw, lh);
+  g.fillStyle = '#a7a199'; g.textAlign = 'right'; g.font = '600 26px LamaX'; g.fillText('cristiano.merosx.com', W - 70, 1280);
+  const mh = 78, mw = mh * 1140 / 1320; g.globalAlpha = .9; g.drawImage(mark, W / 2 - mw / 2, 1228, mw, mh); g.globalAlpha = 1;
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+}
+window.__plaqueImage = plaqueImage;
+$('#plShare').onclick = async () => {
+  const btn = $('#plShare'), lab = btn.lastChild, label = lab.textContent; btn.disabled = true; lab.textContent = 'يُجهَّز اللوح…';
+  const url = 'https://cristiano.merosx.com/', text = 'الطريق إلى الألف: 991 هدفاً حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس';
+  try {
+    const blob = await plaqueImage(); const file = new File([blob], 'meros-cristiano7-0991.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'CRISTIANO 7 · MEROS', text: text + ' ' + url });
+    else {
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = file.name; link.style.display = 'none'; document.body.appendChild(link); link.click();
+      setTimeout(() => { URL.revokeObjectURL(link.href); link.parentNode && link.parentNode.removeChild(link); }, 4000);
+      lab.textContent = 'حُفظت الصورة'; setTimeout(() => { lab.textContent = label; }, 2400); btn.disabled = false; return;
+    }
+  } catch (e) {}
+  btn.disabled = false; lab.textContent = label;
+};
+
+$('#mPress').onclick = () => { const b = $('#mPress'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 160); if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
 const loadMachine = async () => {
   try {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
@@ -124,8 +176,58 @@ const loadMachine = async () => {
     machineEl.classList.add('live');
   } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };
+/* ---------- the archive sphere ---------- */
+const orbStage = $('#orbStage');
+const ORB = [...new Set([...CAMP.map(c => c[0]), ...P.flatMap(p => p.imgs.filter(i => !/^https?:/.test(i[0])).map(i => i[0])), ...P.map(p => p.imgs[0][2]).filter(Boolean)])];
+$('#orbFlat').innerHTML = ORB.slice(0, 8).map(src => `<img loading="lazy" src="${src}" alt="">`).join('');
+const orbList = ORB.map(src => { const p = P.find(q => q.imgs.some(i => i[0] === src || i[2] === src)); return { src, t: p ? p.name : 'CRISTIANO 7', k: p && p.k }; });
+const loadOrb = async () => {
+  try {
+    const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
+    const [mod, mark, meros] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text()), fetch('img/meros-symbol.svg').then(r => r.text())]);
+    mod.mountSphere(orbStage, { images: ORB, markSVG: mark, merosSVG: meros, onPick: i => openViewer(orbList, i), onLost: () => { orbStage.classList.remove('live'); orbStage.classList.add('flat'); } });
+    orbStage.classList.add('live');
+  } catch (e) { orbStage.classList.add('flat'); if (/debug/.test(location.search)) console.error('orb', e); }
+};
+const oIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { oIO.disconnect(); loadOrb(); } }, { rootMargin: '500px 0px' });
+oIO.observe(orbStage);
+
 const mIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { mIO.disconnect(); loadMachine(); } }, { rootMargin: '600px 0px' });
 mIO.observe(machineEl);
+
+/* ---------- slideshows: every photo of a piece, a new one every 1.5 s while it is on screen ---------- */
+const STEP = 1500;
+document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.lo && !im.src.endsWith(im.dataset.lo)) im.src = im.dataset.lo; }, true);
+const slideIO = new IntersectionObserver(es => es.forEach(e => { const s = e.target._sl; if (s) e.isIntersecting ? s.start() : s.stop(); }), { threshold: .2 });
+let slSeq = 0;
+const imgTag = ([src, alt, lo], cls = '', lazy = true) => `<img ${lazy ? 'loading="lazy" ' : ''}decoding="async" src="${src}" alt="${esc(alt || '')}"${lo ? ` data-lo="${lo}"` : ''}${cls ? ` class="${cls}"` : ''}>`;
+function slideshow(box, list, { bar = true, onStep } = {}) {
+  box.classList.add('sl');
+  const imgs = [box.querySelector('img')]; imgs[0].classList.add('on');
+  if (list.length < 2) return;
+  const bad = new Set(); let i = 0, timer = 0, busy = false, segs = null;
+  if (bar) { const b = document.createElement('span'); b.className = 'sl-bar'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = list.map(() => '<i></i>').join(''); box.appendChild(b); segs = [...b.children]; }
+  const mark = () => { segs && segs.forEach((s, j) => { s.classList.toggle('done', j < i); s.classList.remove('on'); }); if (segs) { void segs[i].offsetWidth; segs[i].classList.add('on'); } onStep && onStep(i); };
+  const get = j => imgs[j] ? Promise.resolve(imgs[j]) : new Promise(res => {
+    const im = new Image(); im.decoding = 'async'; im.alt = ''; im.src = list[j][0];
+    const ok = () => { imgs[j] = im; box.insertBefore(im, segs ? segs[0].parentNode : null); res(im); };
+    const no = () => { bad.add(j); res(null); };
+    if (im.decode) im.decode().then(ok, no); else { im.onload = ok; im.onerror = no; }
+  });
+  const next = async () => {
+    if (busy || bad.size >= list.length - 1) return; busy = true;
+    let j = i, im = null;
+    for (let n = 0; n < list.length && !im; n++) { j = (j + 1) % list.length; if (!bad.has(j)) im = await get(j); }
+    if (im && j !== i) { imgs[i].classList.remove('on'); im.classList.add('on'); i = j; mark(); get((i + 1) % list.length); }
+    busy = false;
+  };
+  const s = {
+    start() { if (timer || RM) return; mark(); get(1); timer = setTimeout(function run() { next(); timer = setTimeout(run, STEP); }, STEP + (s.phase || 0)); },
+    stop() { clearTimeout(timer); timer = 0; segs && segs.forEach(x => x.classList.remove('on')); },
+    phase: (slSeq++ % 5) * 220
+  };
+  box._sl = s; slideIO.observe(box);
+}
 
 /* ---------- 1000 legacy pieces ---------- */
 const LEGK = ['mil', 'monolith', 'tallies', 'edicao'];
@@ -136,20 +238,12 @@ const LEGLINE = {
   tallies: 'ألف خط يدوي، يُعدّ كما تُعدّ الأيام حتى الهدف الأخير.',
   edicao: 'العدد التاريخي على الجدار، كانفس بدون إطار بعدة مقاسات.' };
 $('#lgTrack').innerHTML = LEGK.map((k, i) => { const p = byK[k]; return `<article class="lg-card" data-k="${k}">
-  <div class="lg-media">${p.imgs.map(([src, alt], j) => `<img ${i > 0 ? 'loading="lazy"' : ''} decoding="async" src="${src}" alt="${esc(p.name + ' · ' + alt)}" class="${j ? '' : 'on'}">`).join('')}
-  <span class="lg-no" dir="ltr">0${i + 1} / 04</span>${p.imgs.length > 1 ? `<span class="lg-dots">${p.imgs.map((_, j) => `<i class="${j ? '' : 'on'}"></i>`).join('')}</span>` : ''}</div>
+  <div class="lg-media">${imgTag([p.imgs[0][0], p.name + ' · ' + p.imgs[0][1], p.imgs[0][2]], '', i > 0)}
+  <span class="lg-no" dir="ltr">0${i + 1} / 04</span></div>
   <div class="lg-info"><span class="lg-tag" dir="ltr">${LEGTAG[k]}</span><h3>${esc(p.name)}</h3><p>${LEGLINE[k]}</p>
   <div class="lg-row"><span class="pr">${price(p)}</span><span class="lg-acts"><button type="button" class="btn ghost sm" data-open="${k}">التفاصيل</button><a class="btn sm" href="${SHOP}${p.url}">اطلبها</a></span></div></div></article>`; }).join('');
 $('#lgTrack').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); else { const m = e.target.closest('.lg-media'); if (m) openSheet(m.closest('.lg-card').dataset.k); } });
-// slow crossfade between each piece's photos while on screen
-const lgIO = new IntersectionObserver(es => es.forEach(e => { e.target._on = e.isIntersecting; }), { threshold: .3 });
-$$('.lg-card').forEach(c => lgIO.observe(c));
-if (!RM) setInterval(() => $$('.lg-card').forEach(c => {
-  if (!c._on) return; const ims = $$('.lg-media img', c); if (ims.length < 2) return;
-  const i = ims.findIndex(x => x.classList.contains('on')), n = (i + 1) % ims.length;
-  ims[i].classList.remove('on'); ims[n].classList.add('on');
-  $$('.lg-dots i', c).forEach((d, j) => d.classList.toggle('on', j === n));
-}), 3600);
+$$('.lg-card').forEach(c => slideshow($('.lg-media', c), byK[c.dataset.k].imgs));
 // pinned sideways scroll on wide screens
 const lg = $('#legacy'), pin = $('#lgPin'), track = $('#lgTrack'), prog = $('#lgProg');
 const pinMQ = matchMedia('(min-width: 900px)');
@@ -200,9 +294,12 @@ viewer.addEventListener('touchend', e => { const dx = e.changedTouches[0].client
 viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') vShow(vI + 1); if (e.key === 'ArrowRight') vShow(vI - 1); });
 
 /* lookbook */
-$('#mosaic').innerHTML = CAMP.map(([src, t, s], n) => `<button type="button" class="rv" data-n="${n}"><img loading="lazy" decoding="async" src="${src}" alt="${esc(t + ' · ' + s)}"><figcaption><b><i>${String(n + 1).padStart(2, '0')}</i>${esc(t)}</b><small>${esc(s)}</small></figcaption></button>`).join('');
+const SCENEK = [['monolith', 'goat', 'mil', 'cap'], null, null, ['tallies', 'cap', 'pad', 'edicao'], null, null];
+const sceneList = CAMP.map(([src, t, s, k], n) => { const ks = k ? [k] : SCENEK[n] || []; const seen = new Set([src]); const out = [[src, t + ' · ' + s]]; ks.forEach(kk => byK[kk].imgs.forEach(im => { if (!seen.has(im[0])) { seen.add(im[0]); out.push([im[0], byK[kk].name + ' · ' + im[1], im[2]]); } })); return out; });
+$('#mosaic').innerHTML = CAMP.map(([src, t, s], n) => `<button type="button" class="rv" data-n="${n}"><div class="mz">${imgTag([src, t + ' · ' + s])}</div><figcaption><b><i>${String(n + 1).padStart(2, '0')}</i>${esc(t)}</b><small>${esc(s)}</small></figcaption></button>`).join('');
 const campList = CAMP.map(([src, t, s, k]) => ({ src, t: t + ' · ' + s, k }));
-$('#mosaic').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openViewer(campList, +b.dataset.n); });
+$$('#mosaic .mz').forEach((m, n) => slideshow(m, sceneList[n], { onStep: i => { m._i = i; } }));
+$('#mosaic').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n, k = CAMP[n][3]; openViewer(sceneList[n].map(([src, t]) => ({ src, t, k })), b.querySelector('.mz')._i || 0); });
 
 /* pieces grid + filter */
 const grid = $('#grid');
@@ -210,7 +307,7 @@ const LEG = ['monolith', 'mil', 'tallies', 'edicao'];
 const REST = P.filter(p => !LEG.includes(p.k));
 grid.innerHTML = REST.map(p => `<button type="button" class="card rv" data-k="${p.k}" data-cat="${p.cat}" aria-label="${esc(p.name)}">
   <div class="ph"><span class="no">${no[p.k]} / ${P.length}</span>
-  <img loading="lazy" decoding="async" src="${p.imgs[0][0]}" alt="${esc(p.name + ' · ' + p.imgs[0][1])}">${p.imgs[1] ? `<img loading="lazy" decoding="async" src="${p.imgs[1][0]}" alt="">` : ''}</div>
+  ${imgTag([p.imgs[0][0], p.name + ' · ' + p.imgs[0][1], p.imgs[0][2]])}</div>
   <h3>${esc(p.name)}</h3><div class="en">${esc(p.en)}</div>
   <div class="row"><span class="pr">${price(p)}</span><span class="go"><i class="dot" style="background:${COLOR[p.color] || '#888'}"></i>التفاصيل</span></div></button>`).join('');
 const CATS = [['all', 'الكل'], ['hoodie', 'الهودي'], ['tee', 'التيشيرتات'], ['acc', 'الإكسسوارات']];
@@ -220,6 +317,7 @@ $('#chips').addEventListener('click', e => {
   $$('.chip').forEach(x => x.setAttribute('aria-selected', x === b));
   $$('.card', grid).forEach(c => { c.hidden = !(b.dataset.c === 'all' || c.dataset.cat === b.dataset.c); if (!c.hidden) c.classList.add('in'); });
 });
+$$('.card', grid).forEach(c => slideshow($('.ph', c), byK[c.dataset.k].imgs));
 grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openSheet(c.dataset.k); });
 
 /* product sheet */
@@ -227,7 +325,7 @@ const sheet = $('#sheet'), sheetIn = $('#sheetIn');
 function openSheet(k) {
   const p = byK[k]; if (!p) return;
   const m = p.imgs;
-  sheetIn.innerHTML = `<div class="gal"><div class="track">${m.map(([src, alt]) => `<img loading="lazy" src="${src}" alt="${esc(p.name + ' · ' + alt)}">`).join('')}</div>
+  sheetIn.innerHTML = `<div class="gal"><div class="track">${m.map(([src, alt, lo], j) => `<img ${j > 1 ? 'loading="lazy" ' : ''}src="${src}" alt="${esc(p.name + ' · ' + alt)}"${lo ? ` data-lo="${lo}"` : ''}>`).join('')}</div>
     ${m.length > 1 ? `<div class="dots">${m.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button type="button" class="gb p" aria-label="السابق">›</button><button type="button" class="gb n" aria-label="التالي">‹</button>` : ''}</div>
     <div class="info"><span class="k">CRISTIANO 7 · ${no[k]} / ${P.length} · ${CAT[p.cat]}</span><h3>${esc(p.name)}</h3><div class="en">${esc(p.en)}</div>
     <div class="pr">${price(p)}</div><p>${esc(p.d)}</p>
@@ -239,6 +337,13 @@ function openSheet(k) {
   track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
   const go = d => track.scrollBy({ left: -d * track.clientWidth, behavior: RM ? 'auto' : 'smooth' });
   const bn = $('.gb.n', sheetIn), bp = $('.gb.p', sheetIn); if (bn) { bn.onclick = () => go(1); bp.onclick = () => go(-1); }
+  clearInterval(sheet._auto);
+  if (m.length > 1 && !RM) {
+    const at = () => Math.round(Math.abs(track.scrollLeft) / track.clientWidth);
+    sheet._auto = setInterval(() => { const n = at(); n >= m.length - 1 ? track.scrollTo({ left: 0, behavior: 'smooth' }) : go(1); }, STEP);
+    ['pointerdown', 'wheel', 'touchstart'].forEach(ev => track.addEventListener(ev, () => clearInterval(sheet._auto), { once: true, passive: true }));
+    [bn, bp].forEach(b => b && b.addEventListener('click', () => clearInterval(sheet._auto)));
+  }
   $('#shareBtn').onclick = async () => {
     const url = `${location.origin}/#piece-${k}`;
     try { if (navigator.share) await navigator.share({ title: p.name + ' — CRISTIANO 7', url }); else { await navigator.clipboard.writeText(url); $('#shareBtn').textContent = 'نُسخ الرابط'; } } catch (e) {}
@@ -246,7 +351,7 @@ function openSheet(k) {
   if (!sheet.open) sheet.showModal();
   history.replaceState(null, '', '#piece-' + k);
 }
-sheet.addEventListener('close', () => { sheetIn.innerHTML = ''; if (location.hash.startsWith('#piece-')) history.replaceState(null, '', location.pathname); });
+sheet.addEventListener('close', () => { clearInterval(sheet._auto); sheetIn.innerHTML = ''; if (location.hash.startsWith('#piece-')) history.replaceState(null, '', location.pathname); });
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
 const fromHash = () => { const m = location.hash.match(/^#piece-(\w+)/); if (m && byK[m[1]]) openSheet(m[1]); };
 addEventListener('hashchange', fromHash); fromHash();
@@ -258,7 +363,7 @@ const STOPS = [
   ['03', 'TORINO · 2.38M', 'القفزة الأسطورية بخط واحد ونقطة حمراء.', ['torino']],
   ['04', '0999 → 1000', 'العدّاد الذي وصل إلى الألف، على الصدر والظهر والجدار.', ['tallies', 'mil', 'edicao']],
   ['05', 'O CAPITÃO', 'الشارة، والاحتفال، والشكر في النهاية.', ['capitao', 'siuuu', 'goat', 'cap', 'obrigado']]];
-$('#stops').innerHTML = STOPS.map(([n, h, t, ks]) => `<li class="stop rv"><span class="n">Nº ${n}</span><div><h3>${h}</h3><p>${t}</p></div><div class="th">${ks.map(k => `<button type="button" data-k="${k}" aria-label="${esc(byK[k].name)}"><img loading="lazy" src="${byK[k].imgs[0][0]}" alt=""></button>`).join('')}</div></li>`).join('');
+$('#stops').innerHTML = STOPS.map(([n, h, t, ks]) => `<li class="stop rv"><span class="n">Nº ${n}</span><div><h3>${h}</h3><p>${t}</p></div><div class="th">${ks.map(k => `<button type="button" data-k="${k}" aria-label="${esc(byK[k].name)}">${imgTag([byK[k].imgs[0][0], '', byK[k].imgs[0][2]])}</button>`).join('')}</div></li>`).join('');
 $('#stops').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) openSheet(b.dataset.k); });
 
 /* reveal */
