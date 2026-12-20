@@ -114,7 +114,7 @@ const loadMachine = async () => {
     const [mod, svg] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text())]);
     M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, onPlaque: showPlaque, onAgain: showPlaque });
     machineEl.classList.add('live');
-  } catch (e) { machineEl.classList.add('flat'); }
+  } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };
 const mIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { mIO.disconnect(); loadMachine(); } }, { rootMargin: '600px 0px' });
 mIO.observe(machineEl);
