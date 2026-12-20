@@ -308,4 +308,4 @@ dialog::backdrop{background:rgba(3,3,4,.86);backdrop-filter:blur(8px)}
   .hero-copy{padding-inline-end:calc(min(70svh,640px)*9/16 + 9vw);padding-inline-start:clamp(18px,4vw,44px)}
   .title{font-size:clamp(46px,6.6vw,128px)}
 }
-@media(max-width:899px){.title{font-size:clamp(40px,13.2vw,110px)}}
+@media(max-width:899px){.title{font-size:clamp(30px,calc((100vw - 44px)/8.6),104px)}}
