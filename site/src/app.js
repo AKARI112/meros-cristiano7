@@ -76,6 +76,14 @@ place();
 addEventListener('c7ready', () => { trVisible && startTrailer(); if (!wide.matches && !RM) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
 new IntersectionObserver(([e]) => { if (!isReady || RM || wide.matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
 
+
+/* on wide screens the copy steps aside after a few seconds so the film plays clean; any movement brings it back */
+let cleanT = 0;
+const wake = () => { hero.classList.remove('clean'); clearTimeout(cleanT); cleanT = setTimeout(() => { if (wide.matches && !tr.paused && scrollY < 80) hero.classList.add('clean'); }, 5200); };
+['pointermove', 'touchstart', 'keydown'].forEach(ev => hero.addEventListener(ev, wake, { passive: true }));
+addEventListener('scroll', () => { if (scrollY > 80) hero.classList.remove('clean'); }, { passive: true });
+tr.addEventListener('play', wake); tr.addEventListener('pause', () => hero.classList.remove('clean'));
+
 /* ---------- the 1000-goal machine ---------- */
 const MILES = [
   ['0001', 'أكتوبر 2002', 'سبورتنغ لشبونة ضد موريرينسي', 'هدفان في أول مباراة احترافية له.'],
