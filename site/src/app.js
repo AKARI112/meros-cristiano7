@@ -22,7 +22,7 @@ if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(r
 /* ---------- the trailer: plays by itself, sound on when the browser allows ---------- */
 const player = $('#playerTpl').content.firstElementChild.cloneNode(true);
 const tr = $('#trailer', player), pSound = $('#pSound', player), pSoundT = $('#pSoundT', player), pPlay = $('#pPlay', player), pFill = $('#pFill', player), pTime = $('#pTime', player), pBar = $('#pBar', player);
-const wide = matchMedia('(min-width: 900px) and (min-aspect-ratio: 4/3)');
+const wide = matchMedia('(min-width: 99999px)'); // the film now always lives in its own section, so its own titles never sit under the page copy
 const loopV = $('#heroLoop');
 let userMuted = false, userPaused = false, trVisible = false;
 const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -73,8 +73,8 @@ const firstTap = e => {
 addEventListener('pointerdown', firstTap, true);
 wide.addEventListener('change', place);
 place();
-addEventListener('c7ready', () => { trVisible && startTrailer(); if (!wide.matches && !RM) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
-new IntersectionObserver(([e]) => { if (!isReady || RM || wide.matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
+addEventListener('c7ready', () => { trVisible && startTrailer(); if (!RM && !matchMedia('(min-width: 900px)').matches) { loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); } });
+new IntersectionObserver(([e]) => { if (!isReady || RM || matchMedia('(min-width: 900px)').matches) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
 
 
 /* on wide screens the copy steps aside after a few seconds so the film plays clean; any movement brings it back */
@@ -120,7 +120,7 @@ const loadMachine = async () => {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
     await document.fonts.ready;
     const [mod, svg] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text())]);
-    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, onPlaque: showPlaque, onAgain: showPlaque });
+    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); } });
     machineEl.classList.add('live');
   } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };

@@ -71,12 +71,14 @@ function plateTexture(lines, w = 1024, h = 160, color = '#e2c48f', bg = null) {
 export function mountMachine(host, opts = {}) {
   const COUNT = opts.count ?? 991;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: small ? 'default' : 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = !small; renderer.shadowMap.type = THREE.PCFShadowMap;
   host.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = -1; renderer.domElement.remove(); opts.onLost && opts.onLost(); });
   renderer.domElement.setAttribute('aria-hidden', 'true');
 
   const scene = new THREE.Scene();
@@ -174,7 +176,7 @@ export function mountMachine(host, opts = {}) {
     data.paths.forEach(p => {
       const isStar = (p.userData?.node?.id || '').includes('star');
       const shapes = p.toShapes(true);
-      const geo = new THREE.ExtrudeGeometry(shapes, { depth: isStar ? 70 : 90, bevelEnabled: true, bevelThickness: 8, bevelSize: 6, bevelSegments: 3, curveSegments: 10 });
+      const geo = new THREE.ExtrudeGeometry(shapes, { depth: isStar ? 70 : 90, bevelEnabled: true, bevelThickness: 8, bevelSize: 6, bevelSegments: small ? 1 : 3, curveSegments: small ? 6 : 10 });
       const mesh = new THREE.Mesh(geo, isStar ? ruby : enamel);
       mesh.scale.set(sc, -sc, sc); mesh.position.set(-vb[2] / 2 * sc, vb[3] * sc, isStar ? .02 : -45 * sc);
       mesh.castShadow = true; emblemInner.add(mesh);
@@ -183,7 +185,7 @@ export function mountMachine(host, opts = {}) {
 
   /* floor + lights */
   const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.ShadowMaterial({ opacity: .55 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -H / 2 - .23; floor.receiveShadow = true; rig.add(floor);
-  const key = new THREE.SpotLight(0xffe2b8, 60, 30, .5, .6, 1.4); key.position.set(-4, 7, 6); key.target = machine; key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; scene.add(key);
+  const key = new THREE.SpotLight(0xffe2b8, 60, 30, .5, .6, 1.4); key.position.set(-4, 7, 6); key.target = machine; key.castShadow = true; key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024); key.shadow.bias = -.0004; scene.add(key);
   const rim = new THREE.DirectionalLight(0x9fb8ff, 1.2); rim.position.set(5, 3, -5); scene.add(rim);
   const fill = new THREE.HemisphereLight(0xfff3e0, 0x101012, .35); scene.add(fill);
   const glow = new THREE.PointLight(0xffe7c0, 5, 5, 2); glow.position.set(0, wy + .9, fz + .9); scene.add(glow);
@@ -297,6 +299,7 @@ export function mountMachine(host, opts = {}) {
   }
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
+    if (raf === -1) return;
     if (visible) { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } roll(); }
     else if (raf) { cancelAnimationFrame(raf); raf = 0; }
   }, { threshold: .25 }).observe(host);

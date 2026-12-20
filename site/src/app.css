@@ -476,3 +476,13 @@ body.wide-hero .hx-veil{background:linear-gradient(to top,rgba(8,9,10,.92) 0%,rg
 body.wide-hero .hx.clean .hx-copy{opacity:0;transform:translateY(18px);pointer-events:none}
 body.wide-hero .hx.clean .hx-veil{opacity:.35}
 .title .seven{display:inline-block;padding-top:.14em;margin-top:-.14em;padding-inline:.02em}
+
+/* v3.1: film always in its own section; hero is the arches still */
+.film{padding-top:clamp(56px,7vw,110px)}
+@media(min-width:900px){
+  .hx-loop{display:none}
+  .film .wrap{max-width:1500px}
+  .film .player{border-radius:26px}
+  .hx .title{font-size:clamp(48px,6.2vw,118px)}
+  .hx-copy{padding-bottom:clamp(90px,13vh,150px)}
+}
