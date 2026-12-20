@@ -608,3 +608,4 @@ h1,h2,h3{text-rendering:geometricPrecision}
   .hx .hx-copy{max-width:none;margin:0;width:100%;padding-left:calc(var(--px) + var(--pw) + clamp(36px,4vw,72px));padding-right:var(--px)}
   .hx .title{font-size:clamp(40px,min(5.6vw,8.4svh),112px)}
 }
+@media(min-width:900px){.hx .title{justify-content:flex-end}}
