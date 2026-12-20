@@ -12,7 +12,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 class Sfx {
   constructor() { this.ctx = null; }
   ok() {
-    if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; this.ctx = new C(); const c = this.ctx; this.out = c.createGain(); this.out.gain.value = .9; const comp = c.createDynamicsCompressor(); this.out.connect(comp); comp.connect(c.destination); const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; this.ctx = new C(); const c = this.ctx; this.out = c.createGain(); this.out.gain.value = .9; const comp = c.createDynamicsCompressor(); this.out.connect(comp); comp.connect(c.destination); this.comp = comp; const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return true;
   }
@@ -162,7 +162,7 @@ export function mountMachine(host, opts = {}) {
     cb(map, new THREE.CanvasTexture(bump));
   }
   const carvedMat = new THREE.MeshPhysicalMaterial({ transparent: true, metalness: .85, roughness: .32, bumpScale: 2.5, depthWrite: false });
-  const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25 * 304 / 1228.8), carvedMat); logoPlane.visible = false;
+  const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95 * 304 / 1228.8), carvedMat); logoPlane.visible = false;
   logoPlane.position.set(0, -H / 2 + .33, fz + .004); machine.add(logoPlane);
   if (opts.logoSVG) {
     const img = new Image();
@@ -270,7 +270,7 @@ export function mountMachine(host, opts = {}) {
   }
 
   let busy = false, plaqueOut = false;
-  async function press() {
+  async function press(quiet) {
     if (busy) return; busy = true;
     const hasSound = sfx.ok(); audible = hasSound;
     const t = hasSound ? sfx.ctx.currentTime : 0;
@@ -290,7 +290,7 @@ export function mountMachine(host, opts = {}) {
     await animate(RM ? 10 : 950, q => { const e = easeIO(q); plaque.position.y = -H / 2 + .1 - e * 1.05; plaque.position.z = fz - .05 + e * .55; plaque.rotation.x = -e * .22; });
     if (hasSound) sfx.bell(sfx.ctx.currentTime);
     plaqueOut = true; busy = false; audible = false;
-    opts.onPlaque && opts.onPlaque();
+    if (!quiet) opts.onPlaque && opts.onPlaque();
   }
   async function retract() {
     if (!plaqueOut || busy) return; busy = true;
@@ -327,9 +327,11 @@ export function mountMachine(host, opts = {}) {
     emblemInner.position.y = RM ? 0 : Math.sin(t * 1.1) * .03;
     glow.intensity = 4 + Math.sin(t * 2) * .8;
     renderer.render(scene, camera);
+    if (onFrame) onFrame(renderer.domElement);
   }
+  let onFrame = null, keep = false;
   new IntersectionObserver(es => { const e = es[es.length - 1];
-    visible = e.isIntersecting;
+    visible = e.isIntersecting; if (keep) return;
     if (raf === -1) return;
     if (visible) { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } roll(); }
     else if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -337,7 +339,19 @@ export function mountMachine(host, opts = {}) {
 
   setDrums();
   if (/debug/.test(location.search)) window.__c7 = { THREE, scene, drums, drumMat, drumTex, pane, shade, hair, camera, renderer };
-  return { press, retract, roll, get plaqueOut() { return plaqueOut; } };
+  /* for the video export: hand every rendered frame to a recorder, replay the press from a closed machine, and give the sounds as a stream */
+  function record(cb) { onFrame = cb; keep = !!cb; tx = ty = 0; dragYaw = 0; if (cb && !raf) raf = requestAnimationFrame(frame); if (!cb && !visible && raf) { cancelAnimationFrame(raf); raf = 0; } }
+  async function replay() {
+    while (busy) await new Promise(r => setTimeout(r, 80));
+    plaque.visible = false; plaqueOut = false; plaque.position.set(0, -H / 2 + .1, fz - .05); plaque.rotation.x = 0;
+    await press(true);
+  }
+  function audioStream() {
+    if (!sfx.ok() || !sfx.ctx.createMediaStreamDestination) return null;
+    const dest = sfx.ctx.createMediaStreamDestination(); sfx.comp.connect(dest);
+    return { stream: dest.stream, stop() { try { sfx.comp.disconnect(dest); } catch (e) {} } };
+  }
+  return { press, retract, roll, record, replay, audioStream, get plaqueOut() { return plaqueOut; } };
 }
 
 /* ---------- the sphere: collection photos on a spinning shell, MEROS at the core, turning to the 7 ---------- */

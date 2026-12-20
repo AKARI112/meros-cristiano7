@@ -609,3 +609,6 @@ h1,h2,h3{text-rendering:geometricPrecision}
   .hx .title{font-size:clamp(40px,min(5.6vw,8.4svh),112px)}
 }
 @media(min-width:900px){.hx .title{justify-content:flex-end}}
+#plVideo{background:#1a140b;color:#f3e3c0;border-color:#1a140b;position:relative;overflow:hidden}
+#plVideo.rec{background:linear-gradient(90deg,#5a3f18 calc(var(--q,0) * 100%),#1a140b 0)}
+#plVideo.ready{background:linear-gradient(160deg,#e2c48f,#b48a4a);color:#1a140b}

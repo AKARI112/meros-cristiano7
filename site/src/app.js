@@ -94,6 +94,89 @@ async function plaqueImage() {
   return new Promise(r => c.toBlob(r, 'image/jpeg', .92));
 }
 window.__plaqueImage = plaqueImage;
+
+/* the machine as a video: the press, the drums, the plaque sliding out, then the plaque card with the invitation to order */
+const vidBtn = $('#plVideo'), vidLab = vidBtn.lastChild, vidLabel0 = vidLab.textContent;
+let vidFile = null;
+const pickMime = () => (window.MediaRecorder ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : null);
+if (!pickMime() || !HTMLCanvasElement.prototype.captureStream) vidBtn.hidden = true;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function machineVideo(onTick) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  await document.fonts.ready;
+  const [cardBlob, logo] = await Promise.all([plaqueImage(), loadImg('img/meros.png')]);
+  const card = await loadImg(URL.createObjectURL(cardBlob));
+  const mime = pickMime();
+  const stream = c.captureStream(30);
+  const au = M.audioStream(); if (au) au.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 9e6 });
+  const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => { rec.onstop = r; });
+  // frame for the machine part
+  const bg = g.createRadialGradient(W / 2, H * .52, 40, W / 2, H * .52, H * .7); bg.addColorStop(0, '#2a2216'); bg.addColorStop(.55, '#101011'); bg.addColorStop(1, '#070708');
+  const drawMachine = src => {
+    g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.fillStyle = '#c9a46a'; g.font = '600 26px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('CRISTIANO 7 · ROAD TO 1000', W / 2, 120);
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    const gr = g.createLinearGradient(0, 150, 0, 300); gr.addColorStop(0, '#fff3d8'); gr.addColorStop(.5, '#e2c48f'); gr.addColorStop(1, '#9c7a43'); g.fillStyle = gr; g.font = '800 150px LamaX'; g.fillText('991', W / 2 - 70, 290);
+    g.fillStyle = '#a7a199'; g.font = '800 54px LamaX'; g.textAlign = 'left'; g.fillText('/1000', W / 2 + 90, 290); g.textAlign = 'center';
+    // the live machine, fitted into the middle
+    const sw = Math.min(src.width, src.height * 1.15), sx = (src.width - sw) / 2;
+    const bw = W - 40, bh = 860, r = Math.min(bw / sw, bh / src.height), w = sw * r, h = src.height * r;
+    g.drawImage(src, sx, 0, sw, src.height, (W - w) / 2, 320 + (bh - h) / 2, w, h);
+    const lh = 40, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, W / 2 - lw / 2, H - 120, lw, lh);
+    g.fillStyle = '#a7a199'; g.font = '600 22px LamaX'; g.fillText('cristiano.merosx.com', W / 2, H - 50);
+  };
+  let last = null;
+  M.record(src => { drawMachine(src); last = src; });
+  await wait(250);
+  rec.start(250);
+  const t0 = performance.now(), total = 9800, tick = setInterval(() => onTick && onTick(Math.min(1, (performance.now() - t0) / total)), 200);
+  await wait(700);
+  await M.replay();
+  await wait(1300);
+  // hand over to the plaque card: crossfade, then a slow settle
+  const snap = document.createElement('canvas'); snap.width = W; snap.height = H; snap.getContext('2d').drawImage(c, 0, 0);
+  M.record(null);
+  await new Promise(res => {
+    const s = performance.now(), dur = 3600;
+    (function step(now) {
+      const q = Math.min(1, (now - s) / dur), f = Math.min(1, q / .18), z = 1.06 - .06 * (1 - Math.pow(1 - q, 3));
+      g.globalAlpha = 1; g.drawImage(snap, 0, 0);
+      g.globalAlpha = f; g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(card, -W / 2, -H / 2, W, H); g.restore(); g.globalAlpha = 1;
+      q < 1 ? requestAnimationFrame(step) : res();
+    })(s);
+  });
+  await wait(300);
+  rec.stop(); await done; clearInterval(tick); au && au.stop(); stream.getTracks().forEach(t => t.stop());
+  URL.revokeObjectURL(card.src);
+  const type = mime.split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
+  return new File(chunks, `meros-cristiano7-machine.${ext}`, { type });
+}
+function saveFile(file) {
+  const link = document.createElement('a'); link.href = URL.createObjectURL(file); link.download = file.name; link.style.display = 'none'; document.body.appendChild(link); link.click();
+  setTimeout(() => { URL.revokeObjectURL(link.href); link.parentNode && link.parentNode.removeChild(link); }, 4000);
+}
+vidBtn.onclick = async () => {
+  if (vidBtn.disabled) return;
+  if (vidFile) {
+    // second tap: share it (a fresh tap is what the share sheet needs), or save it where sharing files isn't offered
+    const text = 'آلة الألف هدف: 991 حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس https://cristiano.merosx.com/';
+    try { if (navigator.canShare && navigator.canShare({ files: [vidFile] })) { await navigator.share({ files: [vidFile], title: 'CRISTIANO 7 · MEROS', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    saveFile(vidFile); vidLab.textContent = 'حُفظ الفيديو'; setTimeout(() => { vidLab.textContent = 'شارك الفيديو'; }, 2400); return;
+  }
+  if (!M) return;
+  vidBtn.disabled = true; vidBtn.classList.add('rec'); vidLab.textContent = 'يُصوَّر الفيديو…';
+  machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  try {
+    vidFile = await machineVideo(q => { vidBtn.style.setProperty('--q', q); });
+    vidLab.textContent = 'شارك الفيديو'; vidBtn.classList.add('ready');
+    if (!(navigator.canShare && navigator.canShare({ files: [vidFile] }))) { saveFile(vidFile); vidLab.textContent = 'حُفظ الفيديو · احفظه مرة ثانية'; }
+  } catch (e) { vidLab.textContent = vidLabel0; if (/debug/.test(location.search)) console.error('video', e); M && M.record(null); }
+  vidBtn.disabled = false; vidBtn.classList.remove('rec');
+};
+window.__machineVideo = machineVideo;
+
 $('#plShare').onclick = async () => {
   const btn = $('#plShare'), lab = btn.lastChild, label = lab.textContent; btn.disabled = true; lab.textContent = 'يُجهَّز اللوح…';
   const url = 'https://cristiano.merosx.com/', text = 'الطريق إلى الألف: 991 هدفاً حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس';
