@@ -462,3 +462,10 @@ body.wide-hero .hx-veil{background:linear-gradient(to top,var(--bg) 0%,rgba(8,9,
   .lg-progress i{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transform-origin:right;transform:scaleX(0)}
 }
 .fin-mark{width:84px;height:auto;margin:0 auto 22px;color:var(--ink);display:block}
+/* wide hero: keep the film clean, copy sits in the lower right corner */
+body.wide-hero .hx-copy{max-width:none;margin:0;padding-inline:clamp(28px,4vw,64px);padding-bottom:clamp(40px,7vh,72px);width:min(46vw,640px);justify-self:start}
+body.wide-hero .hx .title{font-size:clamp(40px,4.6vw,84px)}
+body.wide-hero .hx .ar-title{font-size:clamp(17px,1.5vw,22px);margin-top:10px}
+body.wide-hero .hx-mark{width:clamp(50px,4vw,66px);margin-bottom:16px}
+body.wide-hero .hx .cta{margin-top:22px}
+body.wide-hero .hx-veil{background:linear-gradient(to top,rgba(8,9,10,.92) 0%,rgba(8,9,10,.35) 26%,transparent 46%),radial-gradient(ellipse 50% 60% at 100% 100%,rgba(8,9,10,.75),transparent 70%)}
