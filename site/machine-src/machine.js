@@ -162,18 +162,18 @@ export function mountMachine(host, opts = {}) {
     cb(map, new THREE.CanvasTexture(bump));
   }
   const carvedMat = new THREE.MeshPhysicalMaterial({ transparent: true, metalness: .85, roughness: .32, bumpScale: 2.5, depthWrite: false });
-  const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25 * 304 / 1228.8), carvedMat); logoPlane.visible = false;
+  const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(.72, .72 * 304 / 1228.8), carvedMat); logoPlane.visible = false;
   logoPlane.position.set(0, -H / 2 + .33, fz + .004); machine.add(logoPlane);
   if (opts.logoSVG) {
     const img = new Image();
     img.onload = () => carve(2048, Math.round(2048 * 304 / 1228.8), g => g.drawImage(img, 0, 0, g.canvas.width, g.canvas.height), '#b48a4a', (map, bump) => { carvedMat.map = map; carvedMat.bumpMap = bump; carvedMat.alphaMap = null; carvedMat.needsUpdate = true; logoPlane.visible = true; });
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(opts.logoSVG);
   }
-  carve(2400, 160, g => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 62px LamaX, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; g.fillText('Made & Designed by MEROS  ·  MerosX.com', 1200, 84); }, '#a8885a', (map, bump) => {
+  carve(2400, 160, g => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 52px LamaX, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText('MerosX.com 2026 ® All design and concept rights reserved.', 1200, 84, 2240); }, '#a8885a', (map, bump) => {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .14), new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 2, transparent: true, metalness: .85, roughness: .35, depthWrite: false }));
     side.rotation.y = Math.PI / 2; side.position.set(W / 2 + .058, -H / 2 + .3, .2); machine.add(side);
   });
-  // the same line, small, carved into the front corner so it reads without turning the machine
+  // keep the existing maker credit on the front corner
   carve(2400, 160, g => { g.fillStyle = '#fff'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '600 64px LamaX, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText('Made & Designed by MEROS  ·  MerosX.com', 2380, 84); }, '#d2b07a', (map, bump) => {
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .127), new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 2, emissive: 0x2a1d0a, transparent: true, metalness: .85, roughness: .35, depthWrite: false }));
     tag.position.set(W / 2 - .36 - .95, -H / 2 + .21, fz + .004); machine.add(tag);
