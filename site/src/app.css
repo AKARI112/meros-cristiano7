@@ -647,10 +647,10 @@ h1,h2,h3{text-rendering:geometricPrecision}
 .nw-card.big{grid-column:span 3}
 .nw-card:hover{transform:translateY(-6px);box-shadow:0 0 0 1px rgba(226,196,143,.45),0 50px 100px -40px rgba(201,164,106,.25)}
 .nw-media{position:relative;aspect-ratio:4/5;cursor:zoom-in;background:#0a0a0b}
-.nw-card.big .nw-media{aspect-ratio:5/6}
+.nw-card.big .nw-media{aspect-ratio:1/1}
 .nw-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(13,13,15,.85),transparent 30%);z-index:1}
-.nw-badge{position:absolute;top:14px;inset-inline-start:14px;z-index:3;font:600 11px Lama;letter-spacing:.06em;color:#1a140b;padding:5px 12px;border-radius:999px;background:linear-gradient(160deg,#f3dfb2,var(--gold2) 45%,var(--gold));box-shadow:0 6px 18px -6px rgba(201,164,106,.6)}
-.nw-no{position:absolute;top:16px;inset-inline-end:16px;z-index:3;font:600 11px LamaX;letter-spacing:.2em;color:rgba(243,238,229,.75)}
+.nw-badge{position:absolute;top:14px;right:14px;z-index:3;font:600 11px Lama;letter-spacing:.06em;color:#1a140b;padding:5px 12px;border-radius:999px;background:linear-gradient(160deg,#f3dfb2,var(--gold2) 45%,var(--gold));box-shadow:0 6px 18px -6px rgba(201,164,106,.6)}
+.nw-no{position:absolute;top:18px;left:16px;z-index:3;font:600 11px LamaX;letter-spacing:.2em;color:rgba(243,238,229,.75)}
 .nw-info{padding:20px clamp(18px,2vw,26px) 24px;display:flex;flex-direction:column;gap:6px;flex:1}
 .nw-cat{font:600 11px Lama;letter-spacing:.08em;color:var(--gold)}
 .nw-info h3{margin:0;font:600 clamp(18px,1.6vw,22px)/1.4 Lama}
@@ -660,6 +660,6 @@ h1,h2,h3{text-rendering:geometricPrecision}
 .nw-row{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line)}
 .nw-row .pr{color:var(--gold2);font-weight:600}
 .nw-acts{display:flex;gap:8px}
-.card .ph .nw-badge{top:12px;inset-inline-end:12px;inset-inline-start:auto;font-size:10px;padding:4px 10px}
+.card .ph .nw-badge{top:12px;left:12px;right:auto;font-size:10px;padding:4px 10px}
 @media(max-width:900px){.nw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nw-card,.nw-card.big{grid-column:span 1}.nw-card.big{grid-column:span 2}.nw-info p{font-size:14px}}
 @media(max-width:560px){.nw-card{grid-column:span 2}.nw-card:not(.big) .nw-media{aspect-ratio:4/5}}

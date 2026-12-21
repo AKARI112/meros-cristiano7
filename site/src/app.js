@@ -23,7 +23,7 @@ if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(r
 const loopV = $('#heroLoop'), show = $('#hxShow'), cap = $('#hxCap');
 const NEWP = P.filter(p => p.nw);
 const SLIDES = NEWP.map(p => ({ k: p.k, src: p.imgs[0][0], name: p.name.replace(/^[^—]+—\s*/, ''), price: `${p.frm ? 'يبدأ من ' : ''}${p.price} ر.س` }));
-show.innerHTML = SLIDES.map((sl, i) => `<img alt="" decoding="async" ${i ? 'loading="lazy"' : ''} data-src="${sl.src}">`).join('') + '<span class="hs-bar" aria-hidden="true">' + SLIDES.map(() => '<i></i>').join('') + '</span>';
+show.innerHTML = SLIDES.map((sl, i) => `<img alt="" decoding="async" data-src="${sl.src}">`).join('') + '<span class="hs-bar" aria-hidden="true">' + SLIDES.map(() => '<i></i>').join('') + '</span>';
 const sImgs = $$('img', show), sBars = $$('.hs-bar i', show);
 let showing = false, sI = 0, sT = 0, heroVis = true;
 const SLIDE_MS = 2800;
@@ -52,6 +52,7 @@ cap.onclick = () => openSheet(cap.dataset.k);
 loopV.addEventListener('ended', startShow);
 warm(0);
 addEventListener('c7ready', () => {
+  setTimeout(() => sImgs.forEach((_, i) => warm(i)), 3500);
   if (RM) { startShow(); return; }
   loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true });
   play(loopV);
