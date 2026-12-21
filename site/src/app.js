@@ -20,23 +20,25 @@ if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(r
 
 
 /* ---------- the hero: the silent 9:16 film, then the new pieces in a slow slideshow, then the film again ---------- */
-const loopV = $('#heroLoop'), show = $('#hxShow'), cap = $('#hxCap');
+const loopV = $('#heroLoop'), show = $('#hxShow');
 const NEWP = P.filter(p => p.nw);
 const SLIDES = NEWP.map(p => ({ k: p.k, src: p.imgs[0][0], name: p.name.replace(/^[^—]+—\s*/, ''), price: `${p.frm ? 'يبدأ من ' : ''}${p.price} ر.س` }));
-show.innerHTML = SLIDES.map((sl, i) => `<img alt="" decoding="async" data-src="${sl.src}">`).join('') + '<span class="hs-bar" aria-hidden="true">' + SLIDES.map(() => '<i></i>').join('') + '</span>';
-const sImgs = $$('img', show), sBars = $$('.hs-bar i', show);
+show.innerHTML = SLIDES.map((sl, i) => `<img alt="" decoding="async" data-src="${sl.src}">`).join('');
+const sImgs = $$('img', show);
 let showing = false, sI = 0, sT = 0, heroVis = true;
-const SLIDE_MS = 2800;
+const SLIDE_MS = 3200;
 const warm = i => { const im = sImgs[i]; if (im && !im.src) im.src = im.dataset.src; };
 function slide(i) {
   sI = i; warm(i); warm((i + 1) % sImgs.length);
-  sImgs.forEach((im, j) => im.classList.toggle('on', j === i));
-  sBars.forEach((b, j) => { b.classList.toggle('done', j < i); b.classList.remove('on'); }); void sBars[i].offsetWidth; sBars[i].classList.add('on');
-  $('#hxCapN').textContent = SLIDES[i].name; $('#hxCapP').textContent = SLIDES[i].price; cap.dataset.k = SLIDES[i].k;
+  sImgs.forEach((im, j) => {
+    const was = im.classList.contains('on');
+    im.classList.toggle('on', j === i);
+    if (was && j !== i) { im.classList.add('out'); setTimeout(() => im.classList.remove('out'), 1500); }
+  });
 }
 function startShow() {
   if (!SLIDES.length) { play(loopV); return; }
-  showing = true; hero.classList.add('show-new'); cap.hidden = false; slide(0);
+  showing = true; hero.classList.add('show-new'); slide(0);
   clearTimeout(sT); sT = setTimeout(function next() {
     if (!heroVis) { sT = setTimeout(next, 600); return; }
     if (sI + 1 < SLIDES.length) { slide(sI + 1); sT = setTimeout(next, SLIDE_MS); }
@@ -45,10 +47,8 @@ function startShow() {
 }
 function endShow() {
   showing = false; hero.classList.remove('show-new'); clearTimeout(sT);
-  setTimeout(() => { if (!showing) cap.hidden = true; }, 900);
   loopV.currentTime = 0; play(loopV);
 }
-cap.onclick = () => openSheet(cap.dataset.k);
 loopV.addEventListener('ended', startShow);
 warm(0);
 addEventListener('c7ready', () => {

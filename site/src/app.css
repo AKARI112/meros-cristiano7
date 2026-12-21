@@ -615,8 +615,15 @@ h1,h2,h3{text-rendering:geometricPrecision}
 
 /* ===== v6: new arrivals in the hero and their own section ===== */
 .hx-show{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1s ease;background:#050506;pointer-events:none}
-.hx-show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.16) translate3d(0,1.5%,0);transition:opacity 1.1s ease,transform 3.4s cubic-bezier(.2,.6,.2,1)}
-.hx-show img.on{opacity:1;transform:scale(1.02) translate3d(0,0,0)}
+.hx-show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity 1.3s ease;will-change:transform,opacity}
+.hx-show img.on{opacity:1}
+.hx-show img:is(.on,.out){animation:kb1 4.8s cubic-bezier(.25,.5,.3,1) both}
+.hx-show img:is(.on,.out):nth-child(4n+2){animation-name:kb2}.hx-show img:is(.on,.out):nth-child(4n+3){animation-name:kb3}.hx-show img:is(.on,.out):nth-child(4n+4){animation-name:kb4}
+@keyframes kb1{from{transform:scale(1.22) translate3d(2%,2%,0)}to{transform:scale(1.04) translate3d(0,0,0)}}
+@keyframes kb2{from{transform:scale(1.04) translate3d(-1.5%,0,0)}to{transform:scale(1.2) translate3d(1.5%,-2%,0)}}
+@keyframes kb3{from{transform:scale(1.2) translate3d(-2%,-1.5%,0)}to{transform:scale(1.05) translate3d(1%,1%,0)}}
+@keyframes kb4{from{transform:scale(1.05) translate3d(1.5%,1.5%,0)}to{transform:scale(1.22) translate3d(-1%,-1.5%,0)}}
+@media (prefers-reduced-motion:reduce){.hx-show img:is(.on,.out){animation:none;transform:scale(1.04)}}
 .hx-show::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(5,5,6,.55),transparent 35%),radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(5,5,6,.45));pointer-events:none}
 .hx.show-new .hx-show{opacity:1}
 .hx.show-new .hx-loop{opacity:0!important}
