@@ -5,7 +5,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const byK = Object.fromEntries(P.map(p => [p.k, p]));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const CAT = { hoodie: 'هودي', tee: 'تيشيرت', acc: 'إكسسوار', canvas: 'لوحة كانفس' };
+const CAT = { hoodie: 'هودي', tee: 'تيشيرت', acc: 'إكسسوار', canvas: 'لوحة كانفس بإطار', poster: 'بوستر بإطار' };
 const COLOR = { 'أسود': '#111', 'أبيض': '#f4f1ea', 'أخضر': '#1f5e43', 'بيج كريمي': '#e6dccb', 'أسود · أخضر': 'linear-gradient(90deg,#111 50%,#1f5e43 50%)', 'كانفس': '#d9cdb6' };
 const price = p => `${p.frm ? '<small>يبدأ من </small>' : ''}${p.price} <small>ر.س</small>`;
 const no = Object.fromEntries(P.map((p, i) => [p.k, String(i + 1).padStart(2, '0')]));
@@ -19,10 +19,46 @@ const ready = () => { if (isReady) return; isReady = true; document.body.classLi
 if (RM) setTimeout(ready, 0); else { addEventListener('load', () => setTimeout(ready, 200)); setTimeout(ready, 2400); }
 
 
-/* ---------- the hero film: the silent 9:16 loop, full screen on phones and framed on wide screens ---------- */
-const loopV = $('#heroLoop');
-addEventListener('c7ready', () => { if (RM) return; loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true }); play(loopV); });
-new IntersectionObserver(es => { const e = es[es.length - 1]; if (!isReady || RM) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
+/* ---------- the hero: the silent 9:16 film, then the new pieces in a slow slideshow, then the film again ---------- */
+const loopV = $('#heroLoop'), show = $('#hxShow'), cap = $('#hxCap');
+const NEWP = P.filter(p => p.nw);
+const SLIDES = NEWP.map(p => ({ k: p.k, src: p.imgs[0][0], name: p.name.replace(/^[^—]+—\s*/, ''), price: `${p.frm ? 'يبدأ من ' : ''}${p.price} ر.س` }));
+show.innerHTML = SLIDES.map((sl, i) => `<img alt="" decoding="async" ${i ? 'loading="lazy"' : ''} data-src="${sl.src}">`).join('') + '<span class="hs-bar" aria-hidden="true">' + SLIDES.map(() => '<i></i>').join('') + '</span>';
+const sImgs = $$('img', show), sBars = $$('.hs-bar i', show);
+let showing = false, sI = 0, sT = 0, heroVis = true;
+const SLIDE_MS = 2800;
+const warm = i => { const im = sImgs[i]; if (im && !im.src) im.src = im.dataset.src; };
+function slide(i) {
+  sI = i; warm(i); warm((i + 1) % sImgs.length);
+  sImgs.forEach((im, j) => im.classList.toggle('on', j === i));
+  sBars.forEach((b, j) => { b.classList.toggle('done', j < i); b.classList.remove('on'); }); void sBars[i].offsetWidth; sBars[i].classList.add('on');
+  $('#hxCapN').textContent = SLIDES[i].name; $('#hxCapP').textContent = SLIDES[i].price; cap.dataset.k = SLIDES[i].k;
+}
+function startShow() {
+  if (!SLIDES.length) { play(loopV); return; }
+  showing = true; hero.classList.add('show-new'); cap.hidden = false; slide(0);
+  clearTimeout(sT); sT = setTimeout(function next() {
+    if (!heroVis) { sT = setTimeout(next, 600); return; }
+    if (sI + 1 < SLIDES.length) { slide(sI + 1); sT = setTimeout(next, SLIDE_MS); }
+    else endShow();
+  }, SLIDE_MS);
+}
+function endShow() {
+  showing = false; hero.classList.remove('show-new'); clearTimeout(sT);
+  setTimeout(() => { if (!showing) cap.hidden = true; }, 900);
+  loopV.currentTime = 0; play(loopV);
+}
+cap.onclick = () => openSheet(cap.dataset.k);
+loopV.addEventListener('ended', startShow);
+warm(0);
+addEventListener('c7ready', () => {
+  if (RM) { startShow(); return; }
+  loopV.addEventListener('playing', () => loopV.classList.add('on'), { once: true });
+  play(loopV);
+  // if the browser won't autoplay the film, go straight to the new pieces
+  setTimeout(() => { if (loopV.paused && !showing) startShow(); }, 2500);
+});
+new IntersectionObserver(es => { const e = es[es.length - 1]; heroVis = e.isIntersecting; if (!isReady || RM || showing) return; e.isIntersecting ? play(loopV) : loopV.pause(); }).observe(hero);
 
 /* ---------- the 1000-goal machine ---------- */
 const MILES = [
@@ -255,6 +291,15 @@ function slideshow(box, list, { bar = true, onStep } = {}) {
   box._sl = s; slideIO.observe(box);
 }
 
+/* ---------- new arrivals: large cards, every photo in a slow slideshow ---------- */
+const NWLINE = { nazra: 'نظرة تخرج من الظل، والرقم الذي ينتظره العالم.', profile7: 'خط واحد يرسم البروفايل، والرقم 7 بالذهب.', cv_ink: 'حبر هادئ على عاجي، بحجم يملأ الجدار حتى 85×120 سم.', cv_gallery: 'روح المعرض الفني على جدارك، مع 1000 بالذهب.', cv_mono: 'مونوكروم بجودة المتاحف، و1000 · VII بالذهب الخافت.', ps_ink: 'الوقفة الأيقونية بالحبر، في إطار جاهز للتعليق.', ps_gallery: 'بوستر المعرض بخامة عاجية دافئة وإطار أنيق.', ps_mono: 'البروفايل المونوكروم، بثلاثة مقاسات وأربعة إطارات.' };
+$('#nwGrid').innerHTML = NEWP.map((p, i) => `<article class="nw-card rv${p.cat === 'hoodie' ? ' big' : ''}" data-k="${p.k}">
+  <div class="nw-media">${imgTag([p.imgs[0][0], p.name + ' · ' + p.imgs[0][1]])}<span class="nw-badge">جديد</span><span class="nw-no" dir="ltr">N° ${String(i + 1).padStart(2, '0')}</span></div>
+  <div class="nw-info"><span class="nw-cat">${CAT[p.cat]}</span><h3>${esc(p.name.replace(/^[^—]+—\s*/, ''))}</h3><div class="en">${esc(p.en)}</div><p>${NWLINE[p.k] || ''}</p>
+  <div class="nw-row"><span class="pr">${price(p)}</span><span class="nw-acts"><button type="button" class="btn ghost sm" data-open="${p.k}">التفاصيل</button><a class="btn sm" href="${SHOP}${p.url}">اطلبها</a></span></div></div></article>`).join('');
+$$('#nwGrid .nw-card').forEach(c => slideshow($('.nw-media', c), byK[c.dataset.k].imgs));
+$('#nwGrid').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) return openSheet(b.dataset.open); const m = e.target.closest('.nw-media'); if (m) openSheet(m.closest('.nw-card').dataset.k); });
+
 /* ---------- 1000 legacy pieces ---------- */
 const LEGK = ['mil', 'monolith', 'tallies', 'edicao'];
 const LEGTAG = { mil: '1000 · MIL GOLOS', monolith: '7 · MONOLITH', tallies: '0999 → 1000', edicao: 'EDIÇÃO Nº 1000' };
@@ -330,18 +375,18 @@ $('#mosaic').addEventListener('click', e => { const b = e.target.closest('button
 /* pieces grid + filter */
 const grid = $('#grid');
 const LEG = ['monolith', 'mil', 'tallies', 'edicao'];
-const REST = P.filter(p => !LEG.includes(p.k));
-grid.innerHTML = REST.map(p => `<button type="button" class="card rv" data-k="${p.k}" data-cat="${p.cat}" aria-label="${esc(p.name)}">
-  <div class="ph"><span class="no">${no[p.k]} / ${P.length}</span>
+const REST = P.filter(p => !LEG.includes(p.k)).sort((a, b) => (b.nw || 0) - (a.nw || 0));
+grid.innerHTML = REST.map(p => `<button type="button" class="card rv${p.nw ? ' is-new' : ''}" data-k="${p.k}" data-cat="${p.cat === 'canvas' || p.cat === 'poster' ? 'art' : p.cat}" aria-label="${esc(p.name)}">
+  <div class="ph"><span class="no">${no[p.k]} / ${P.length}</span>${p.nw ? '<span class="nw-badge">جديد</span>' : ''}
   ${imgTag([p.imgs[0][0], p.name + ' · ' + p.imgs[0][1], p.imgs[0][2]])}</div>
   <h3>${esc(p.name)}</h3><div class="en">${esc(p.en)}</div>
   <div class="row"><span class="pr">${price(p)}</span><span class="go"><i class="dot" style="background:${COLOR[p.color] || '#888'}"></i>التفاصيل</span></div></button>`).join('');
-const CATS = [['all', 'الكل'], ['hoodie', 'الهودي'], ['tee', 'التيشيرتات'], ['acc', 'الإكسسوارات']];
-$('#chips').innerHTML = CATS.map(([c, t], i) => `<button type="button" class="chip" role="tab" data-c="${c}" aria-selected="${i === 0}">${t}<small>${c === 'all' ? REST.length : REST.filter(p => p.cat === c).length}</small></button>`).join('');
+const CATS = [['all', 'الكل'], ['new', 'الجديد'], ['hoodie', 'الهودي'], ['art', 'اللوحات والبوسترات'], ['tee', 'التيشيرتات'], ['acc', 'الإكسسوارات']];
+$('#chips').innerHTML = CATS.map(([c, t], i) => `<button type="button" class="chip" role="tab" data-c="${c}" aria-selected="${i === 0}">${t}<small>${c === 'all' ? REST.length : c === 'new' ? REST.filter(p => p.nw).length : c === 'art' ? REST.filter(p => p.cat === 'canvas' || p.cat === 'poster').length : REST.filter(p => p.cat === c).length}</small></button>`).join('');
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   $$('.chip').forEach(x => x.setAttribute('aria-selected', x === b));
-  $$('.card', grid).forEach(c => { c.hidden = !(b.dataset.c === 'all' || c.dataset.cat === b.dataset.c); if (!c.hidden) c.classList.add('in'); });
+  $$('.card', grid).forEach(c => { c.hidden = !(b.dataset.c === 'all' || c.dataset.cat === b.dataset.c || (b.dataset.c === 'new' && c.classList.contains('is-new'))); if (!c.hidden) c.classList.add('in'); });
 });
 $$('.card', grid).forEach(c => slideshow($('.ph', c), byK[c.dataset.k].imgs));
 grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openSheet(c.dataset.k); });
@@ -355,7 +400,7 @@ function openSheet(k) {
     ${m.length > 1 ? `<div class="dots">${m.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button type="button" class="gb p" aria-label="السابق">›</button><button type="button" class="gb n" aria-label="التالي">‹</button>` : ''}</div>
     <div class="info"><span class="k">CRISTIANO 7 · ${no[k]} / ${P.length} · ${CAT[p.cat]}</span><h3>${esc(p.name)}</h3><div class="en">${esc(p.en)}</div>
     <div class="pr">${price(p)}</div><p>${esc(p.d)}</p>
-    <div class="facts"><div><small>اللون</small><b><i class="dot" style="background:${COLOR[p.color] || '#888'}"></i>${esc(p.color)}</b></div><div><small>${p.cat === 'canvas' ? 'المقاسات (سم)' : 'المقاس'}</small><b dir="ltr">${esc(p.size)}</b></div></div>
+    <div class="facts"><div><small>${p.cat === 'canvas' || p.cat === 'poster' ? 'الإطار' : 'اللون'}</small><b><i class="dot" style="background:${COLOR[p.color] || '#888'}"></i>${esc(p.color)}</b></div><div><small>${p.cat === 'canvas' || p.cat === 'poster' ? 'المقاسات (سم)' : 'المقاس'}</small><b dir="ltr">${esc(p.size)}</b></div></div>
     <div class="acts"><a class="btn" href="${SHOP}${p.url}">اطلبها من متجر ميروس</a><button type="button" class="btn ghost" id="shareBtn">مشاركة</button></div>
     <span class="note">الدفع والشحن من متجر ميروس على سلة، مع توصيل لكل مدن السعودية.</span></div>`;
   const track = $('.track', sheetIn), dots = $$('.dots i', sheetIn);

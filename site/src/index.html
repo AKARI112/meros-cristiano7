@@ -45,7 +45,7 @@
 <header id="hd">
   <div class="wrap bar">
     <a class="logo" href="https://merosx.com/" aria-label="MEROS"><img src="img/meros.png" alt="MEROS" width="800" height="182"></a>
-    <nav aria-label="أقسام الصفحة"><a href="#counter">العدّاد</a><a href="#legacy">إرث الألف</a><a href="#lookbook">المشاهد</a><a href="#orb">الكرة</a><a href="#pieces">القطع</a><a href="#journey">المحطات</a></nav>
+    <nav aria-label="أقسام الصفحة"><a href="#new">الجديد</a><a href="#counter">العدّاد</a><a href="#legacy">إرث الألف</a><a href="#lookbook">المشاهد</a><a href="#orb">الكرة</a><a href="#pieces">القطع</a><a href="#journey">المحطات</a></nav>
     <a class="btn sm" href="https://merosx.com/cristiano-7/c1896271611">تسوّق الكولكشن</a>
   </div>
 </header>
@@ -54,7 +54,8 @@
 <section class="hx" id="top" aria-label="CRISTIANO 7">
   <div class="hx-media" aria-hidden="true">
     <img class="hx-still" src="img/c01.webp" alt="" fetchpriority="high">
-    <video class="hx-loop" id="heroLoop" src="video/cristiano7.mp4" poster="img/c01.webp" muted loop playsinline preload="auto"></video>
+    <video class="hx-loop" id="heroLoop" src="video/cristiano7.mp4" poster="img/c01.webp" muted playsinline preload="auto"></video>
+    <div class="hx-show" id="hxShow"></div>
   </div>
   <div class="hx-veil" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
@@ -66,6 +67,7 @@
     <div class="cta"><a class="btn" href="#legacy">قطع الألف هدف</a><a class="btn ghost" href="#counter"><span class="mini-ctr" dir="ltr">0991</span>العدّاد إلى 1000</a></div>
   </div>
   <div class="hx-ui" id="heroUi"></div>
+  <button type="button" class="hx-cap" id="hxCap" hidden><span class="hc-tag">جديد · NEW</span><b id="hxCapN"></b><small id="hxCapP"></small></button>
 </section>
 
 <div class="marq" aria-hidden="true"><div id="mq"></div></div>
@@ -100,6 +102,16 @@
       <div class="pl-foot"><span>المصادر: ESPN، The National، Olympics.com، LiveScore</span><span class="pl-acts"><button type="button" class="btn sm" id="plShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك اللوح</button><button type="button" class="btn sm" id="plVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو الآلة</button><button type="button" class="btn ghost sm" id="plClose">أعد اللوح</button></span></div>
     </article>
   </div>
+</section>
+
+<section class="nouveau" id="new" aria-labelledby="nwH">
+  <div class="nw-glow" aria-hidden="true"></div>
+  <div class="wrap nw-head rv">
+    <span class="kicker">الإصدار الجديد · NEW ARRIVALS</span>
+    <h2 id="nwH">قطع جديدة <em>تليق بالألف</em></h2>
+    <p>هوديان شتويان مبطّنان، ولوحات وبوسترات بإطار بثلاثة تصاميم فنية. أضيفت حديثاً إلى كولكشن CRISTIANO 7.</p>
+  </div>
+  <div class="wrap nw-grid" id="nwGrid"></div>
 </section>
 
 <section class="legacy" id="legacy" aria-labelledby="lgH">
