@@ -14,7 +14,7 @@ r.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'){hover=
 ['touchstart','pointerdown','wheel','keydown'].forEach(function(ev){r.addEventListener(ev,function(){hold(3200);},{passive:true});});
 r.addEventListener('scroll',function(){if(hover||performance.now()<until)pos=r.scrollLeft;},{passive:true});
 if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;}).observe(r);
-function tick(t){if(!document.documentElement.contains(r))return;var dt=last?Math.min(t-last,64):16;last=t;
+function tick(t){if(!document.documentElement.contains(r))return;var dt=last?Math.min(t-last,120):16;last=t;
 if(vis&&!hover&&t>=until&&W>0&&!document.hidden){pos+=(innerWidth<700?26:36)*dt/1000;if(pos>=0)pos-=W;r.scrollLeft=pos;}
 requestAnimationFrame(tick);}
 requestAnimationFrame(tick);}
