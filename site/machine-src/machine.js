@@ -347,6 +347,7 @@ export function mountMachine(host, opts = {}) {
     [-1, 1].forEach(s => { const d = new THREE.Mesh(new THREE.CylinderGeometry(bR + .015, bR + .015, .02, 48), sideMat); d.rotation.z = Math.PI / 2; d.position.x = s * (w / 2 + .01); p.add(d); });
     wing.add(p); return p;
   }
+  const keyX = (monthX + dayX) / 2; // the ruby key sits midway between the month's and the day's arrows
   const dw2 = (dayW - .03) / 2, dayT = bdDrum(digTex, dw2, dayX - dw2 / 2 - .015), dayU = bdDrum(digTex, dw2, dayX + dw2 / 2 + .015), monDrum = bdDrum(monTex, monthW, monthX);
   const wShade = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })); wShade.position.set(WX, winY, WD + .045); wing.add(wShade);
   const wHair = new THREE.Mesh(new THREE.BoxGeometry(winW + .06, .01, .01), hair.material); wHair.position.set(WX, winY, WD + .07); wing.add(wHair);
@@ -355,7 +356,7 @@ export function mountMachine(host, opts = {}) {
   const wTitle = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .3), new THREE.MeshPhysicalMaterial({ map: plateTexture([['هدفه في يوم ميلادك', 92, 92, 600, 0], ['O TEU DIA · O GOLO DELE', 44, 196, 600, 14, '#b89a68']], 1600, 320), transparent: true, metalness: .6, roughness: .35 }));
   wTitle.position.set(WX, .84, WD + .055); wing.add(wTitle);
   const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(.7, .082), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
-  wKeyLab.position.set(WX, -.81, WD + .055); wing.add(wKeyLab);
+  wKeyLab.position.set(keyX, -.81, WD + .055); wing.add(wKeyLab);
   // up and down keys for each drum, with generous invisible hit areas for fingers
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.09, 0); s.lineTo(0, .075); s.lineTo(.09, 0); s.lineTo(.06, 0); s.lineTo(0, .045); s.lineTo(-.06, 0); s.lineTo(-.09, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
@@ -375,12 +376,12 @@ export function mountMachine(host, opts = {}) {
   const sheen1 = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), sheenMat); sheen1.position.set(0, wy, fz + .062); machine.add(sheen1);
   const sheen2 = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), sheenMat); sheen2.position.set(WX, winY, WD + .085); wing.add(sheen2);
   // the ruby key
-  const keyG = new THREE.Group(); keyG.position.set(WX, -.62, WD + .06); wing.add(keyG);
+  const keyG = new THREE.Group(); keyG.position.set(keyX, -.62, WD + .06); wing.add(keyG);
   const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.115, .128, .05, 48), gold); keyRing.rotation.x = Math.PI / 2; keyRing.castShadow = true; keyG.add(keyRing);
   const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(.084, .084, .06, 48), ruby); keyCap.rotation.x = Math.PI / 2; keyCap.position.z = .04; keyG.add(keyCap);
   const keyHit = new THREE.Mesh(new THREE.PlaneGeometry(.44, .3), hitMat); keyHit.position.z = .1; keyHit.userData.act = 'go'; keyG.add(keyHit); hits.push(keyHit);
   const wingHit = new THREE.Mesh(new THREE.BoxGeometry(WW + .1, WH + .1, WD + .1), hitMat); wingHit.position.set(WX, 0, WD / 2); wingHit.userData.act = 'open'; wing.add(wingHit);
-  const keyLight = new THREE.PointLight(0xff4a52, 0, 1.2, 2); keyLight.position.set(WX, -.62, WD + .35); wing.add(keyLight);
+  const keyLight = new THREE.PointLight(0xff4a52, 0, 1.2, 2); keyLight.position.set(keyX, -.62, WD + .35); wing.add(keyLight);
 
   const bd = { open: false, day: 4, month: 1, dayV: 5, monV: 1, busy: false, shown: false };
   const bdAngle = (v, N) => DIR * (v / N * TAU) + Math.PI / N;
