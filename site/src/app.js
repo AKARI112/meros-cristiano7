@@ -75,7 +75,7 @@ const MILES = [
   ['0972', '21 مايو 2026', 'النصر ضد ضمك', 'ثنائية في ليلة أول لقب دوري سعودي له مع النصر.'],
   ['0974', '23 يونيو 2026', 'البرتغال ضد أوزبكستان', 'أول لاعب يسجّل في ست نسخ من كأس العالم.'],
   ['0976', '2 يوليو 2026', 'البرتغال ضد كرواتيا', 'أول أهدافه في الأدوار الإقصائية لكأس العالم.'],
-  ['0991', '16 ديسمبر 2026', 'النصر 4-2 الفيحاء', 'الهدفان 990 و991، وبقيت تسعة أهداف.']];
+  ['0992', '23 ديسمبر 2026', 'النصر 3-1 الأهلي', 'من ركلة جزاء في نهائي كأس السوبر السعودي، وبقيت ثمانية أهداف.']];
 $('#plList').innerHTML = MILES.map(([n, d, m, t]) => `<li><b dir="ltr">${n}</b><div><span class="d">${d}</span><span class="m">${m}</span><span class="t">${t}</span></div></li>`).join('');
 const plWrap = $('#plaqueWrap'), plaque = $('#plaque'), machineEl = $('#machine');
 let M = null;
@@ -123,12 +123,12 @@ async function plaqueImage() {
   g.textAlign = 'center'; g.fillStyle = ink;
   g.font = '600 26px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('MEROS · EDIÇÃO Nº 7', W / 2, py + 92);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
-  g.font = '800 88px LamaX'; g.fillText('0001 → 0991', W / 2, py + 200);
+  g.font = '800 88px LamaX'; g.fillText('0001 → 0992', W / 2, py + 200);
   g.direction = 'rtl'; g.font = '500 40px Lama'; g.fillText('سجلّ الطريق إلى الألف', W / 2, py + 266);
-  const rows = [['0001', 'أكتوبر 2002 · سبورتنغ لشبونة'], ['0600', 'يونيو 2017 · نهائي دوري الأبطال'], ['0900', 'سبتمبر 2024 · البرتغال ضد كرواتيا'], ['0991', 'ديسمبر 2026 · النصر 4-2 الفيحاء']];
+  const rows = [['0001', 'أكتوبر 2002 · سبورتنغ لشبونة'], ['0600', 'يونيو 2017 · نهائي دوري الأبطال'], ['0900', 'سبتمبر 2024 · البرتغال ضد كرواتيا'], ['0992', 'ديسمبر 2026 · نهائي السوبر السعودي']];
   g.strokeStyle = 'rgba(43,29,11,.35)'; g.lineWidth = 2;
   rows.forEach(([n, t], i) => { const y = py + 352 + i * 58; g.beginPath(); g.moveTo(px + 80, y - 40); g.lineTo(px + pw - 80, y - 40); g.stroke(); g.textAlign = 'right'; g.direction = 'rtl'; g.font = '500 31px Lama'; g.fillText(t, px + pw - 90, y); g.textAlign = 'left'; g.direction = 'ltr'; g.font = '800 34px LamaX'; g.fillText(n, px + 90, y); });
-  g.textAlign = 'center'; g.direction = 'rtl'; g.font = '500 34px Lama'; g.fillText('بقيت تسعة أهداف على الألف', W / 2, py + phh - 50);
+  g.textAlign = 'center'; g.direction = 'rtl'; g.font = '500 34px Lama'; g.fillText('بقيت ثمانية أهداف على الألف', W / 2, py + phh - 50);
   // the invitation
   g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '500 52px Lama'; g.fillText('سارع بطلب تيشيرت الألف هدف', W / 2, 1120);
   g.fillStyle = '#e2c48f'; g.font = '500 36px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1176);
@@ -165,7 +165,7 @@ async function machineVideo(onTick, mode = {}) {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     const gr = g.createLinearGradient(0, 150, 0, 300); gr.addColorStop(0, '#fff3d8'); gr.addColorStop(.5, '#e2c48f'); gr.addColorStop(1, '#9c7a43'); g.fillStyle = gr; g.font = '800 150px LamaX';
     if (mode.big) { g.font = '800 112px LamaX'; g.fillText(mode.big, W / 2, 270); if (mode.sub) { g.direction = 'rtl'; g.fillStyle = '#a7a199'; g.font = '500 34px Lama'; g.fillText(mode.sub, W / 2, 318, W - 120); g.direction = 'ltr'; } }
-    else { g.fillText('991', W / 2 - 70, 290); g.fillStyle = '#a7a199'; g.font = '800 54px LamaX'; g.textAlign = 'left'; g.fillText('/1000', W / 2 + 90, 290); g.textAlign = 'center'; }
+    else { g.fillText('992', W / 2 - 70, 290); g.fillStyle = '#a7a199'; g.font = '800 54px LamaX'; g.textAlign = 'left'; g.fillText('/1000', W / 2 + 90, 290); g.textAlign = 'center'; }
     // the live machine, fitted into the middle
     const sw = mode.wide ? src.width : Math.min(src.width, src.height * 1.15), sx = (src.width - sw) / 2;
     const bw = W - 40, bh = 860, r = Math.min(bw / sw, bh / src.height), w = sw * r, h = src.height * r;
@@ -207,7 +207,7 @@ vidBtn.onclick = async () => {
   if (vidBtn.disabled) return;
   if (vidFile) {
     // second tap: share it (a fresh tap is what the share sheet needs), or save it where sharing files isn't offered
-    const text = 'آلة الألف هدف: 991 حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس https://cristiano.merosx.com/';
+    const text = 'آلة الألف هدف: 992 حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس https://cristiano.merosx.com/';
     try { if (navigator.canShare && navigator.canShare({ files: [vidFile] })) { await navigator.share({ files: [vidFile], title: 'CRISTIANO 7 · MEROS', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     saveFile(vidFile); vidLab.textContent = 'حُفظ الفيديو'; setTimeout(() => { vidLab.textContent = 'شارك الفيديو'; }, 2400); return;
   }
@@ -225,9 +225,9 @@ window.__machineVideo = machineVideo;
 
 $('#plShare').onclick = async () => {
   const btn = $('#plShare'), lab = btn.lastChild, label = lab.textContent; btn.disabled = true; lab.textContent = 'يُجهَّز اللوح…';
-  const url = 'https://cristiano.merosx.com/', text = 'الطريق إلى الألف: 991 هدفاً حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس';
+  const url = 'https://cristiano.merosx.com/', text = 'الطريق إلى الألف: 992 هدفاً حتى الآن. سارع بشراء كولكشن كريستيانو 7 من متجر ميروس';
   try {
-    const blob = await plaqueImage(); const file = new File([blob], 'meros-cristiano7-0991.jpg', { type: 'image/jpeg' });
+    const blob = await plaqueImage(); const file = new File([blob], 'meros-cristiano7-0992.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'CRISTIANO 7 · MEROS', text: text + ' ' + url });
     else {
       const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = file.name; link.style.display = 'none'; document.body.appendChild(link); link.click();
@@ -593,7 +593,7 @@ const loadMachine = async () => {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
     await document.fonts.ready;
     const [mod, svg, logoSVG] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text()), fetch('img/meros-logo.svg').then(r => r.text())]);
-    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); }, ...bdHooks });
+    M = mod.mountMachine(machineEl, { count: 992, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); }, ...bdHooks });
     machineEl.classList.add('live');
     if (bdForce) setTimeout(async () => { await loadGoals(); M.openBirthday(); setTimeout(() => { M.pickBirthday(+bdForce.slice(2), +bdForce.slice(0, 2)); setTimeout(() => M.reveal(), 900); }, 1600); }, 700);
   } catch (e) { machineEl.classList.add('flat'); if (bdForce) setTimeout(async () => { await loadGoals(); bdD.value = +bdForce.slice(2); bdM.value = +bdForce.slice(0, 2); $('#bdGo').click(); }, 300); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }

@@ -69,7 +69,7 @@ function plateTexture(lines, w = 1024, h = 160, color = '#e2c48f', bg = null) {
 
 /* ---------- the machine ---------- */
 export function mountMachine(host, opts = {}) {
-  const COUNT = opts.count ?? 991;
+  const COUNT = opts.count ?? 992;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -201,7 +201,7 @@ export function mountMachine(host, opts = {}) {
 
   /* plaque slot + plaque */
   const slot = new THREE.Mesh(new THREE.BoxGeometry(2.4, .07, .3), black); slot.position.set(0, -H / 2 + .07, fz - .05); machine.add(slot);
-  const plaque = new THREE.Mesh(new RoundedBoxGeometry(2.2, 1.2, .05, 3, .02), new THREE.MeshPhysicalMaterial({ map: plateTexture([['MEROS · EDIÇÃO Nº 7', 64, 150, 600, 18, '#4a3416'], ['0001 → 0991', 230, 470, 800, 10, '#2c1f0e'], ['THE ROAD TO 1000', 92, 720, 600, 24, '#4a3416'], ['CRISTIANO RONALDO', 64, 860, 600, 20, '#5a3f18']], 2048, 1024, '#3a2a14', '#c9a46a'), metalness: .75, roughness: .38 }));
+  const plaque = new THREE.Mesh(new RoundedBoxGeometry(2.2, 1.2, .05, 3, .02), new THREE.MeshPhysicalMaterial({ map: plateTexture([['MEROS · EDIÇÃO Nº 7', 64, 150, 600, 18, '#4a3416'], ['0001 → 0992', 230, 470, 800, 10, '#2c1f0e'], ['THE ROAD TO 1000', 92, 720, 600, 24, '#4a3416'], ['CRISTIANO RONALDO', 64, 860, 600, 20, '#5a3f18']], 2048, 1024, '#3a2a14', '#c9a46a'), metalness: .75, roughness: .38 }));
   plaque.position.set(0, -H / 2 + .1, fz - .05); plaque.visible = false; machine.add(plaque);
 
   /* crank on the right side */
@@ -301,7 +301,7 @@ export function mountMachine(host, opts = {}) {
     const t = hasSound ? sfx.ctx.currentTime : 0;
     if (hasSound) sfx.clack(t);
     n = COUNT;
-    // crank one turn, drums spin full revolutions with a stagger and land on 0991 again
+    // crank one turn, drums spin full revolutions with a stagger and land on 0992 again
     const from = crank.rotation.x;
     animate(1400, q => { crank.rotation.x = from - easeIO(q) * TAU; });
     const turns = [1, 2, 3, 4];
