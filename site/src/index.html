@@ -84,19 +84,23 @@
       <span class="mp-plate" aria-hidden="true"><i class="mp-screw"></i><span class="mp-ring"><span class="mp-dome"><b dir="ltr">Nº 7</b></span></span><i class="mp-screw"></i></span>
       <span class="mp-label"><b>اضغط العدّاد</b><small dir="ltr">PREMA · 0991 → 1000</small></span>
     </button>
+    <div class="bd-guide" id="bdGuide" hidden aria-live="polite"><span><i class="g-hold" aria-hidden="true"></i>اضغط مطوّلاً على الأسهم للتمرير السريع</span><span><i class="g-red" aria-hidden="true"></i>الزر الأحمر يكشف هدفه</span></div>
   </div>
   <div class="bd-ctrl">
     <p class="mp-lock" id="mpLock" hidden>زر العدّاد وسجلّ الألف هدف يعملان بعد أن تكتشف هدفه في يوم ميلادك</p>
-    <button type="button" class="bd-btn3d" id="bdBtn" aria-controls="bdCard"><span class="b3-dome" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg></span><span class="b3-txt"><b>ما الهدف الذي سجّله في يوم ميلادك؟</b><small>اضغط لتعرف</small></span></button>
-    <div class="bd-pick" id="bdHint" hidden>
-      <div class="bp-f"><span class="bp-l">اليوم</span><button type="button" class="bp-a" data-s="d+" aria-label="اليوم التالي"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><input id="bdTD" class="bp-v" type="text" inputmode="numeric" maxlength="2" autocomplete="off" dir="ltr" value="05" aria-label="اليوم"><button type="button" class="bp-a" data-s="d-" aria-label="اليوم السابق"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
-      <div class="bp-f bp-m"><span class="bp-l">الشهر · <b id="bdMN">فبراير</b></span><button type="button" class="bp-a" data-s="m+" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><input id="bdTM" class="bp-v" type="text" inputmode="numeric" maxlength="2" autocomplete="off" dir="ltr" value="02" aria-label="الشهر"><button type="button" class="bp-a" data-s="m-" aria-label="الشهر السابق"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
-      <button type="button" class="bp-go" id="bdTOk">اكشف هدفه</button>
-      <p class="bp-tip">اكتب الرقم أو استخدم الأسهم، ثم اضغط «اكشف هدفه» أو الزر الأحمر على الآلة</p>
-    </div>
+    <button type="button" class="bd-btn3d" id="bdBtn" aria-controls="bdCard"><span class="mp-plate bp-plate"><i class="mp-screw" aria-hidden="true"></i><span class="b3-dome" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg></span><span class="b3-txt"><b>ما الهدف الذي سجّله في يوم ميلادك؟</b><small>اضغط لتعرف</small></span><i class="mp-screw" aria-hidden="true"></i></span></button>
+    <div id="bdHint" hidden></div>
     <div class="bd-flat" id="bdFlat" hidden><label>اليوم <select id="bdDay"></select></label><label>الشهر <select id="bdMon"></select></label><button type="button" class="btn sm" id="bdGo">اكشف الهدف</button></div>
   </div>
   <article class="bd-card" id="bdCard" hidden aria-live="polite"></article>
+  <dialog class="sh-sheet" id="bdSheet" aria-label="شارك بطاقة يوم ميلادك">
+    <div class="sh-head"><b>شارك بطاقة يوم ميلادك</b><button type="button" class="sh-x" id="shClose" aria-label="أغلق">×</button></div>
+    <div class="sh-tabs" role="tablist"><button type="button" class="sh-tab on" data-m="img">صورة ونص</button><button type="button" class="sh-tab" data-m="vid">فيديو</button></div>
+    <div class="sh-prev" id="shPrev"></div>
+    <button type="button" class="sh-rec" id="shRec" hidden>صوّر الفيديو</button>
+    <label class="sh-tl">النص المرافق<textarea id="shText" rows="4" readonly></textarea></label>
+    <div class="sh-acts"><button type="button" class="sh-b" id="shCopy">انسخ النص</button><button type="button" class="sh-b" id="shSave">احفظ على جهازك</button><button type="button" class="sh-b pri" id="shGo">شارك</button></div>
+  </dialog>
   <button type="button" class="bd-toast" id="bdToast" hidden><span class="bt-dot" aria-hidden="true"></span>اضغط على العدّاد الآن لظهور سجلّ الألف هدف</button>
   <div class="wrap ctr-facts">
     <div><b dir="ltr">991</b><span>هدفاً رسمياً حتى 16 ديسمبر 2026</span></div>

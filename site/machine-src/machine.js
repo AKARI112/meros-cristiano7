@@ -229,9 +229,10 @@ export function mountMachine(host, opts = {}) {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h; frameCam();
   }
+  let plaqueQ = 0;
   function frameCam() {
     if (!camera.aspect) return;
-    box.min.set(-W / 2 - .3 - wingQ * 1.95, -H / 2 - .3 - wingQ * 1.05, -D / 2); box.max.set(W / 2 + .5, H / 2 + 2.15, D / 2);
+    box.min.set(-W / 2 - .3 - wingQ * 1.95, -H / 2 - .3 - Math.max(wingQ * 1.05, plaqueQ * 2.1), -D / 2); box.max.set(W / 2 + .5, H / 2 + 2.15, D / 2);
     // on a narrow screen, close in on the wing while the date is being set, so the keys are big enough for a finger
     if (focusQ > 0) { const f = focusQ; box.min.x += ((-W / 2 - 2.05) - box.min.x) * f; box.max.x += ((-W / 2 + .35) - box.max.x) * f; box.min.y += (-1.3 - box.min.y) * f; box.max.y += (1.3 - box.max.y) * f; }
     box.getCenter(center);
@@ -353,23 +354,21 @@ export function mountMachine(host, opts = {}) {
   // engraved title and the key's label
   const wTitle = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .3), new THREE.MeshPhysicalMaterial({ map: plateTexture([['هدفه في يوم ميلادك', 92, 92, 600, 0], ['O TEU DIA · O GOLO DELE', 44, 196, 600, 14, '#b89a68']], 1600, 320), transparent: true, metalness: .6, roughness: .35 }));
   wTitle.position.set(WX, .84, WD + .055); wing.add(wTitle);
-  const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .14), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
+  const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(.86, .1), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
   wKeyLab.position.set(WX, -.95, WD + .055); wing.add(wKeyLab);
   // up and down keys for each drum, with generous invisible hit areas for fingers
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.12, 0); s.lineTo(0, .1); s.lineTo(.12, 0); s.lineTo(.08, 0); s.lineTo(0, .062); s.lineTo(-.08, 0); s.lineTo(-.12, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
+  const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.09, 0); s.lineTo(0, .075); s.lineTo(.09, 0); s.lineTo(.06, 0); s.lineTo(0, .045); s.lineTo(-.06, 0); s.lineTo(-.09, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
   const hits = [];
   function chevron(x, up, act) {
     const g = new THREE.Group(); g.position.set(x, up ? winY + winH / 2 + .17 : winY - winH / 2 - .17, WD + .06); wing.add(g);
-    const c = new THREE.Mesh(chevG, gold); c.position.y = up ? -.045 : .045; if (!up) c.rotation.z = Math.PI; c.castShadow = true; g.add(c);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.155, .165, .03, 40), new THREE.MeshPhysicalMaterial({ color: 0x101012, metalness: .6, roughness: .25, clearcoat: 1 })); disc.rotation.x = Math.PI / 2; disc.position.z = -.02; g.add(disc);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.16, .014, 10, 48), darkGold); g.add(ring);
-    const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .5 : .66, .34), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
+    const c = new THREE.Mesh(chevG, gold); c.position.y = up ? -.035 : .035; if (!up) c.rotation.z = Math.PI; c.castShadow = true; g.add(c);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .012, 8, 40), darkGold); g.add(ring);
+    const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .46 : .62, .3), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
     hit.userData.btn = g; return g;
   }
-  // date arrows live in the page under the machine (clearer on a phone than small 3D keys)
+  chevron(dayX, true, 'd+'); chevron(dayX, false, 'd-'); chevron(monthX, true, 'm+'); chevron(monthX, false, 'm-');
   // tap a drum to type the number instead
-  [[dayX, dayW, 'type-d'], [monthX, monthW, 'type-m']].forEach(([x, w, act]) => { const h = new THREE.Mesh(new THREE.PlaneGeometry(w, winH), hitMat); h.position.set(x, winY, WD + .09); h.userData.act = act; wing.add(h); hits.push(h); });
   // a soft glass reflection across both windows
   const sheenTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 512, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.34, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,248,230,.55)'); gr.addColorStop(.47, 'rgba(255,248,230,.12)'); gr.addColorStop(.55, 'rgba(255,248,230,.32)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const sheenMat = new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -541,6 +540,7 @@ export function mountMachine(host, opts = {}) {
     rig.rotation.y = -.26 + wingQ * .4 + yaw * (1 - wingQ * .7) + (RM ? 0 : Math.sin(t * .35) * .05 * (1 - wingQ)); rig.rotation.x = pitch * .5;
     if (wingQ > .5) keyLight.intensity = bd.open && !bd.shown ? .9 + Math.sin(t * 3.2) * .5 : 0;
     sheenTex.offset.x = (rig.rotation.y + .26) * .35 + (RM ? 0 : Math.sin(t * .3) * .03);
+    { const pT = plaque.visible ? 1 : 0; if (Math.abs(pT - plaqueQ) > .002) { plaqueQ += (pT - plaqueQ) * (RM ? 1 : .09); frameCam(); } }
     emblemInner.rotation.y = RM ? 0 : Math.sin(t * .6) * .35;
     emblemInner.position.y = RM ? 0 : Math.sin(t * 1.1) * .03;
     glow.intensity = 4 + Math.sin(t * 2) * .8;

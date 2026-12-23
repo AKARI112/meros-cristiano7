@@ -280,9 +280,26 @@ function findBirthday(day, month) {
 }
 const bdCard = $('#bdCard'), bdBtn = $('#bdBtn'), bdHint = $('#bdHint');
 let bdLast = null;
+// one product family per result, picked at random and kept for the card, the picture, the video, the post and the X preview
+const BD_V = {
+  t: { line: 'سارع بطلب تيشيرتات الـ1000 هدف', tw: 'سارع بطلب تيشيرتات الـ1000 هدف من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/t1.webp', 'img/v3/07_B1_turin_arcade.jpg', 'img/v3/08_B1_lisbon_courtyard.jpg'] },
+  h: { line: 'سارع بطلب هوديات الـ1000 هدف', tw: 'سارع بطلب هوديات الـ1000 هدف من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/v4-hd/16.webp', 'img/v3/06_B1_stadium_tunnel.jpg', 'img/v4-hd/8.webp'] }
+};
+const bdQ = new URLSearchParams(location.search), bdForce = /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(bdQ.get('bd') || '') ? bdQ.get('bd') : null;
+let bdForceV = BD_V[bdQ.get('v')] ? bdQ.get('v') : null;
+function bdVariant(r) { r.v = bdForceV || (Math.random() < .5 ? 't' : 'h'); bdForceV = null; return r; }
+const pad2 = n => String(n).padStart(2, '0');
+function bdSlots(r) { const V = BD_V[r.v || 't']; return r.day % 2 ? ['img/cap2.webp', V.imgs[0], 'img/mp3.webp'] : [V.imgs[1], V.imgs[0], V.imgs[2]]; }
+function drawSlot(g, im, src, x, y, w, h) { cover(g, im, x, y, w, h, src === 'img/cap2.webp' ? .45 : .3); }
+function bdCode(r) { return pad2(r.month) + pad2(r.day) + '-' + r.v; }
+function bdXText(r) {
+  return `هدف كريستيانو في يوم ميلادي (${r.day} ${MON_AR[r.month - 1]}): \u2066${pad2(r.d)}·${pad2(r.m)}·${r.year}\u2069
+اكتشف هدفه في يوم ميلادك عبر آلة الألف هدف من @MerosFrame
+${BD_V[r.v].tw}`;
+}
+function bdLink(r) { return 'https://cristiano.merosx.com/d/' + bdCode(r) + '/'; }
 function bdXUrl(r) {
-  const t = `هدف كريستيانو في يوم ميلادي (${r.day} ${MON_AR[r.month - 1]}): ${String(r.d).padStart(2, '0')}·${String(r.m).padStart(2, '0')}·${r.year}\nاكتشف هدفه في يوم ميلادك مع آلة الألف هدف من ميروس`;
-  return 'https://x.com/intent/post?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent('https://cristiano.merosx.com/') + '&hashtags=' + encodeURIComponent('CR7,MEROS');
+  return 'https://x.com/intent/post?text=' + encodeURIComponent(bdXText(r)) + '&url=' + encodeURIComponent(bdLink(r));
 }
 // after the card: a short note that the counter is now open
 const bdToast = $('#bdToast'); let toastT = 0;
@@ -298,14 +315,23 @@ function bdRender(r) {
     <p class="bd-comp"><bdi>${esc(p.comp)}</bdi> · ${r.n === 1 ? `الهدف رقم <bdi dir="ltr">${r.ord}</bdi>` : r.n === 2 ? `الهدفان <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> و<bdi dir="ltr">${String(p.ords[1]).padStart(4, '0')}</bdi>` : `الأهداف من <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> إلى <bdi dir="ltr">${String(p.ords[p.ords.length - 1]).padStart(4, '0')}</bdi>`} في مسيرته</p>
     <p class="bd-note${r.dist ? ' near' : ''}">${r.note}</p>
     ${others.length ? `<p class="bd-also">${r.dist ? 'وفي اليوم نفسه سجّل أيضاً:' : 'ومن أهدافه الأخرى في يوم ميلادك:'}</p><ul class="bd-more">${others.map(o => `<li><b dir="ltr">${Math.floor(o.date / 1e4)}</b><span>${TEAM[o.team][0]} <bdi dir="ltr">${esc(o.score.replace('-', '–'))}</bdi> <bdi>${esc(o.opp)}</bdi>${o.ords.length > 1 ? ` · ${o.ords.length === 2 ? 'هدفان' : o.ords.length + ' أهداف'}` : ''}</span></li>`).join('')}</ul>` : ''}
-    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button>${M && pickMime() && HTMLCanvasElement.prototype.captureStream ? '<button type="button" class="btn sm" id="bdVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو يوم ميلادك</button>' : ''}<a class="btn sm bd-xbtn" id="bdX" target="_blank" rel="noopener" href="${bdXUrl(r)}">شارك على <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.9 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z" style="fill:currentColor;stroke:none"/></svg></a><button type="button" class="btn ghost sm" id="bdAgain">جرّب تاريخاً آخر</button><button type="button" class="btn ghost sm" id="bdBack">افتح سجلّ الألف هدف</button></div>`;
+    <div class="bd-acts"><a class="bd-act bd-xbtn" id="bdX" target="_blank" rel="noopener" href="${bdXUrl(r)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.9 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z" style="fill:currentColor;stroke:none"/></svg>شارك على إكس</a><button type="button" class="bd-act" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button></div>
+    <div class="bd-acts2"><button type="button" class="bd-link2" id="bdAgain">جرّب تاريخاً آخر</button><span aria-hidden="true">·</span><button type="button" class="bd-link2" id="bdBack">افتح سجلّ الألف هدف</button></div>`;
   bdCard.hidden = false; requestAnimationFrame(() => bdCard.classList.add('in'));
   setTimeout(bdToastShow, RM ? 200 : 1400);
   machineEl.classList.add('bd-done'); bdHint.hidden = true;
-  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = () => bdToast.onclick(); $('#bdAgain').onclick = () => { machineEl.classList.remove('bd-done'); bdHint.hidden = false; bdToastHide(); bdHint.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }; if ($('#bdVideo')) $('#bdVideo').onclick = bdVideo;
+  $('#bdShare').onclick = () => shOpen(r); $('#bdBack').onclick = () => bdToast.onclick(); $('#bdAgain').onclick = () => { machineEl.classList.remove('bd-done'); bdToastHide(); machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); };
   setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), RM ? 0 : 400);
 }
-function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق النافذة'; bdBtn.querySelector('small').textContent = ''; bdHint.hidden = false; bdPickSync(true); }
+// a short guide the first time the wing opens, then it stays away
+function bdGuide() {
+  let seen = false; try { seen = localStorage.getItem('c7-bd-guide') === '1'; } catch (e) {}
+  if (seen || !M) return; try { localStorage.setItem('c7-bd-guide', '1'); } catch (e) {}
+  const g = $('#bdGuide'); g.hidden = false; requestAnimationFrame(() => g.classList.add('in'));
+  const hide = () => { g.classList.remove('in'); setTimeout(() => { g.hidden = true; }, 500); machineEl.removeEventListener('pointerdown', hide); };
+  setTimeout(() => machineEl.addEventListener('pointerdown', hide), 600); setTimeout(hide, 6500);
+}
+function bdOpenUI() { setTimeout(bdGuide, 1500); machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق النافذة'; bdBtn.querySelector('small').textContent = ''; bdHint.hidden = false; bdPickSync(true); }
 function bdClose() {
   bdCard.classList.remove('in'); setTimeout(() => { bdCard.hidden = true; }, RM ? 0 : 500);
   machineEl.classList.remove('bd-on', 'bd-done'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'ما الهدف الذي سجّله في يوم ميلادك؟'; bdBtn.querySelector('small').textContent = 'اضغط لتعرف'; bdHint.hidden = true;
@@ -316,16 +342,16 @@ bdBtn.onclick = async () => {
   if (bdBtn.classList.contains('on')) { bdClose(); return; }
   await loadGoals();
   if (M) { machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); M.openBirthday(); bdOpenUI(); }
-  else { bdOpenUI(); }
+  else { bdOpenUI(); $('#bdFlat').hidden = false; }
 };
 // without 3D: two plain lists, the same result card
 const bdD = $('#bdDay'), bdM = $('#bdMon');
 bdD.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
 bdM.innerHTML = MON_AR.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
 bdD.value = 5; bdM.value = 2;
-$('#bdGo').onclick = async () => { await loadGoals(); bdLast = findBirthday(+bdD.value, +bdM.value); bdRender(bdLast); };
+$('#bdGo').onclick = async () => { await loadGoals(); bdLast = bdVariant(findBirthday(+bdD.value, +bdM.value)); bdRender(bdLast); };
 const bdHooks = {
-  onBirthday: (d, m) => { if (!GOALS) return null; bdLast = findBirthday(d, m); return bdLast; },
+  onBirthday: (d, m) => { if (!GOALS) return null; bdLast = bdVariant(findBirthday(d, m)); return bdLast; },
   onBirthdayResult: r => { bdUnlock(); bdRender(r); },
   onBirthdayOpen: () => bdOpenUI(),
   onBirthdayType: (d, m, which) => bdTypeOpen(d, m, which),
@@ -333,42 +359,8 @@ const bdHooks = {
   onLocked: () => bdNudge()
 };
 // typing the date: tap a drum, or the link under the wing
-// the date picker under the machine: a pair of arrows for the day, a pair for the month, and both fields take typing
-const bdTD = $('#bdTD'), bdTM = $('#bdTM'), bdMN = $('#bdMN'), DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-let pkD = 5, pkM = 2, pkT = 0;
-const two = n => String(n).padStart(2, '0');
-function bdPickSync(push) {
-  if (pkD > DIM[pkM - 1]) pkD = DIM[pkM - 1];
-  if (document.activeElement !== bdTD) bdTD.value = two(pkD);
-  if (document.activeElement !== bdTM) bdTM.value = two(pkM);
-  bdMN.textContent = MON_AR[pkM - 1];
-  if (push) { clearTimeout(pkT); pkT = setTimeout(() => { if (M) M.pickBirthday(pkD, pkM); bdD.value = pkD; bdM.value = pkM; }, 90); }
-}
-function bdStepUI(s) {
-  if (s === 'd+') pkD = pkD >= DIM[pkM - 1] ? 1 : pkD + 1;
-  if (s === 'd-') pkD = pkD <= 1 ? DIM[pkM - 1] : pkD - 1;
-  if (s === 'm+') pkM = pkM >= 12 ? 1 : pkM + 1;
-  if (s === 'm-') pkM = pkM <= 1 ? 12 : pkM - 1;
-  bdPickSync(true);
-}
-document.querySelectorAll('.bp-a').forEach(b => {
-  let hold = 0, rep = 0, held = false;
-  const stop = () => { clearTimeout(hold); clearInterval(rep); };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); held = false; stop(); bdStepUI(b.dataset.s); hold = setTimeout(() => { held = true; rep = setInterval(() => bdStepUI(b.dataset.s), 110); }, 420); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bdStepUI(b.dataset.s); } });
-});
-function bdTyped(el, isM) {
-  const v = parseInt(el.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), 10);
-  if (!v) return;
-  if (isM) pkM = Math.min(12, Math.max(1, v)); else pkD = Math.min(31, Math.max(1, v));
-  bdPickSync(true);
-}
-bdTD.addEventListener('input', () => bdTyped(bdTD, false)); bdTM.addEventListener('input', () => bdTyped(bdTM, true));
-[bdTD, bdTM].forEach(i => { i.addEventListener('focus', () => { i.placeholder = i.value; i.value = ''; }); i.addEventListener('blur', () => bdPickSync(false)); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); bdTOk(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bdStepUI((i === bdTM ? 'm' : 'd') + (e.key === 'ArrowUp' ? '+' : '-')); } }); });
-function bdTypeOpen(d, m, which) { (which === 'm' ? bdTM : bdTD).focus(); }
-function bdTOk() { clearTimeout(pkT); if (M) { M.pickBirthday(pkD, pkM); setTimeout(() => M.reveal(), 420); } else { bdD.value = pkD; bdM.value = pkM; $('#bdGo').click(); } }
-$('#bdTOk').onclick = bdTOk;
+function bdPickSync() {}
+function bdTypeOpen() {}
 // the counter's press opens once the visitor has found his goal on their birthday
 let bdDone = false; try { bdDone = localStorage.getItem('c7-bd') === '1'; } catch (e) {}
 const mpLock = $('#mpLock');
@@ -400,13 +392,33 @@ async function bdVideo() {
   setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), 300);
 }
 
+function bdSeal(g, x, y, r) {
+  const ords = r.pick.ords, txt = ords.length === 1 ? String(ords[0]) : ords.length === 2 ? ords[0] + '·' + ords[1] : ords[0] + '–' + ords[ords.length - 1];
+  const R = 58;
+  g.save(); g.direction = 'ltr';
+  g.shadowColor = 'rgba(40,25,6,.55)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  const rim = g.createLinearGradient(x - R, y - R, x + R, y + R); rim.addColorStop(0, '#fbe7b8'); rim.addColorStop(.45, '#a57b3a'); rim.addColorStop(1, '#e8c98c');
+  g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = rim; g.fill(); g.restore();
+  g.save();
+  for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 2), y + Math.sin(a) * (R - 2)); g.lineTo(x + Math.cos(a) * (R - 7), y + Math.sin(a) * (R - 7)); g.strokeStyle = 'rgba(70,46,12,.45)'; g.lineWidth = 2; g.stroke(); }
+  const face = g.createRadialGradient(x - 14, y - 16, 4, x, y, R - 9); face.addColorStop(0, '#f6dea8'); face.addColorStop(1, '#b88d4b');
+  g.beginPath(); g.arc(x, y, R - 9, 0, Math.PI * 2); g.fillStyle = face; g.fill();
+  g.strokeStyle = 'rgba(70,46,12,.5)'; g.lineWidth = 1.5; g.stroke();
+  g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = '#3a280e';
+  g.font = '700 12px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', x, y - 16);
+  let fs = 30; g.font = `800 ${fs}px LamaX`; if ('letterSpacing' in g) g.letterSpacing = '0px'; while (g.measureText(txt).width > 82 && fs > 14) { fs -= 1; g.font = `800 ${fs}px LamaX`; }
+  g.fillStyle = 'rgba(255,240,205,.6)'; g.fillText(txt, x, y + 12 + 1.5); g.fillStyle = '#3a280e'; g.fillText(txt, x, y + 12);
+  g.font = '600 11px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText('/ 1000', x, y + 32);
+  if ('letterSpacing' in g) g.letterSpacing = '0px'; g.restore();
+}
 async function bdImage(r) {
   await document.fonts.ready;
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', ...sharePieces(), 'img/cr7-mark.svg'].map(loadImg));
+  const V = BD_V[r.v || 't'], SL = bdSlots(r);
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', ...SL, 'img/cr7-mark.svg'].map(loadImg));
   g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
   const ph = 400, gw = (W - 80 - 24) / 3;
-  [a, b, d].forEach((im, i) => { g.save(); rrect(g, 40 + i * (gw + 12), 40, gw, ph, 22); g.clip(); cover(g, im, 40 + i * (gw + 12), 40, gw, ph, .3); g.restore(); });
+  [a, b, d].forEach((im, i) => { g.save(); rrect(g, 40 + i * (gw + 12), 40, gw, ph, 22); g.clip(); drawSlot(g, im, SL[i], 40 + i * (gw + 12), 40, gw, ph); g.restore(); });
   const fade = g.createLinearGradient(0, 260, 0, 470); fade.addColorStop(0, 'rgba(8,9,10,0)'); fade.addColorStop(1, '#08090a'); g.fillStyle = fade; g.fillRect(0, 260, W, 210);
   // brass card
   const px = 70, py = 360, pw = W - 140, phh = 600;
@@ -415,7 +427,13 @@ async function bdImage(r) {
   g.strokeStyle = 'rgba(60,40,15,.55)'; g.lineWidth = 3; rrect(g, px + 18, py + 18, pw - 36, phh - 36, 16); g.stroke();
   const ink = '#2b1d0b'; g.fillStyle = ink; g.textAlign = 'center';
   g.direction = 'rtl'; g.font = '600 40px Lama'; g.fillText(`هدف كريستيانو في يوم ميلادي · ${r.day} ${MON_AR[r.month - 1]}`, W / 2, py + 92, pw - 80);
-  g.direction = 'ltr'; g.font = '800 104px LamaX'; g.fillText(`${String(r.d).padStart(2, '0')} · ${String(r.m).padStart(2, '0')} · ${r.year}`, W / 2, py + 222);
+  g.direction = 'ltr';
+  { const t = `${pad2(r.d)} · ${pad2(r.m)} · ${r.year}`; let fs = 92; g.font = `800 ${fs}px LamaX`; while (g.measureText(t).width > pw - 160 && fs > 50) { fs -= 2; g.font = `800 ${fs}px LamaX`; }
+    // engraved: a light lip under the cut, a dark rim above it, then the recessed figures
+    g.fillStyle = 'rgba(255,240,205,.55)'; g.fillText(t, W / 2, py + 214 + 2);
+    g.fillStyle = 'rgba(30,18,4,.55)'; g.fillText(t, W / 2, py + 214 - 1.5);
+    const eg = g.createLinearGradient(0, py + 214 - fs * .8, 0, py + 214); eg.addColorStop(0, '#3a280e'); eg.addColorStop(1, '#5c4219'); g.fillStyle = eg; g.fillText(t, W / 2, py + 214);
+    g.fillStyle = ink; }
   g.font = '700 44px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(`${TEAM[r.pick.team][1]}  ${r.pick.score.replace('-', '–')}  ${r.pick.opp.toUpperCase()}`, W / 2, py + 312, pw - 90);
   g.font = '600 28px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText(`${r.pick.comp.toUpperCase()}  ·  ${r.n > 1 ? "GOLOS" : "GOLO"} Nº ${r.ord}`, W / 2, py + 370, pw - 90);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
@@ -423,9 +441,11 @@ async function bdImage(r) {
   g.direction = 'rtl'; g.font = '500 33px Lama';
   const words = r.note.split(' '), lines = []; let line = '';
   words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > pw - 120) { lines.push(line); line = w; } else line = t; }); lines.push(line);
-  lines.slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, py + 470 + i * 48));
+  const nl = r.dist === 0 ? 1 : 3; lines.slice(0, nl).forEach((l, i) => g.fillText(l, W / 2, py + 462 + i * 46));
+  // the seal: the number of this goal on the road to 1000, only on a day he scored
+  if (r.dist === 0) bdSeal(g, W / 2, py + 528, r);
   // the invitation
-  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '600 50px Lama'; g.fillText('سارع بطلب تيشيرت الألف هدف', W / 2, 1068);
+  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '600 50px Lama'; g.fillText(V.line, W / 2, 1068);
   g.fillStyle = '#e2c48f'; g.font = '500 34px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1122);
   g.fillStyle = '#a7a199'; g.font = '500 28px Lama'; g.fillText('اكتشف هدفه في يوم ميلادك على cristiano.merosx.com', W / 2, 1176);
   g.direction = 'ltr';
@@ -434,8 +454,60 @@ async function bdImage(r) {
   const mh = 74, mw = mh * 1140 / 1320; g.globalAlpha = .9; g.drawImage(mark, W / 2 - mw / 2, 1232, mw, mh); g.globalAlpha = 1;
   return new Promise(res => c.toBlob(res, 'image/jpeg', .92));
 }
+async function bdOgImage(r) {
+  const card = await loadImg(URL.createObjectURL(await bdImage(r)));
+  const SL = bdSlots(r), ims = await Promise.all(SL.map(loadImg));
+  const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
+  const cw = Math.round(H * 1080 / 1350), cx = (W - cw) / 2, side = (W - cw) / 2 - 18;
+  [[0, 12], [2, W - 12 - side]].forEach(([k, x]) => { const im = ims[k]; g.save(); rrect(g, x, 12, side, H - 24, 18); g.clip(); drawSlot(g, im, SL[k], x, 12, side, H - 24); g.fillStyle = 'rgba(8,9,10,.25)'; g.fillRect(x, 12, side, H - 24); g.restore(); });
+  g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 30; g.drawImage(card, cx, 0, cw, H); g.restore();
+  return new Promise(res => c.toBlob(res, 'image/webp', .78));
+}
+window.__bdOg = async (mmdd, v) => { await loadGoals(); const r = findBirthday(+mmdd.slice(2), +mmdd.slice(0, 2)); r.v = v; const b = await bdOgImage(r); return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); };
+window.__bdCard = async (mmdd, v) => { await loadGoals(); const r = findBirthday(+mmdd.slice(2), +mmdd.slice(0, 2)); r.v = v; const b = await bdImage(r); return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); };
 window.__bdImage = r => bdImage(r || bdLast);
 if (/debug/.test(location.search)) window.__bdTest = async (d, m) => { await loadGoals(); M.pickBirthday(d, m); setTimeout(() => M.reveal(), 1200); };
+// the share sheet
+const sh = $('#bdSheet');
+let shR = null, shImg = null, shVid = null, shMode = 'img';
+function bdShareText(r) { return bdXText(r).replace('@MerosFrame', 'ميروس') + '\n' + bdLink(r); }
+async function shOpen(r) {
+  shR = r; shImg = null; shVid = null; shSet('img');
+  $('#shText').value = bdShareText(r);
+  if (typeof sh.showModal === 'function') sh.showModal(); else sh.setAttribute('open', '');
+  $('#shPrev').innerHTML = '<span class="sh-wait">تُجهَّز البطاقة…</span>';
+  const blob = await bdImage(r); shImg = new File([blob], `meros-cristiano7-birthday-${r.day}-${r.month}.jpg`, { type: 'image/jpeg' });
+  if (shMode === 'img') shShow();
+}
+function shSet(m) { shMode = m; sh.querySelectorAll('.sh-tab').forEach(t => t.classList.toggle('on', t.dataset.m === m)); $('#shRec').hidden = !(m === 'vid' && !shVid); shShow(); }
+function shShow() {
+  const p = $('#shPrev'), f = shMode === 'img' ? shImg : shVid;
+  $('#shSave').disabled = $('#shGo').disabled = !f;
+  if (!f) { p.innerHTML = shMode === 'img' ? '<span class="sh-wait">تُجهَّز البطاقة…</span>' : '<span class="sh-wait">صوّر الفيديو من الآلة نفسها، وتبقى هذه النافذة معك.</span>'; return; }
+  const u = URL.createObjectURL(f); p.innerHTML = shMode === 'img' ? `<img src="${u}" alt="بطاقة يوم ميلادك">` : `<video src="${u}" controls playsinline loop></video>`;
+}
+sh.querySelectorAll('.sh-tab').forEach(t => t.onclick = () => shSet(t.dataset.m));
+$('#shClose').onclick = () => sh.close ? sh.close() : sh.removeAttribute('open');
+$('#shCopy').onclick = async () => { const b = $('#shCopy'); try { await navigator.clipboard.writeText($('#shText').value); } catch (e) { $('#shText').select(); document.execCommand('copy'); } b.textContent = 'نُسخ النص'; setTimeout(() => { b.textContent = 'انسخ النص'; }, 1800); };
+$('#shSave').onclick = () => { const f = shMode === 'img' ? shImg : shVid; if (f) saveFile(f); };
+$('#shGo').onclick = async () => {
+  const f = shMode === 'img' ? shImg : shVid; if (!f) return; const text = $('#shText').value;
+  try { await navigator.clipboard.writeText(text); } catch (e) {}
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  saveFile(f);
+};
+$('#shRec').onclick = async () => {
+  if (!M || !shR) return; const b = $('#shRec'), r = shR; b.disabled = true; b.textContent = 'يُصوَّر الفيديو…';
+  if (sh.close) sh.close(); machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  try {
+    const v = await machineVideo(q => b.style.setProperty('--q', q), { card: () => bdImage(r), replay: () => M.replayBirthday(r), wide: true, title: 'O TEU DIA · ' + pad2(r.day) + '/' + pad2(r.month), big: `${pad2(r.d)} · ${pad2(r.m)} · ${r.year}`, sub: `هدف كريستيانو في يوم ميلادي · ${r.day} ${MON_AR[r.month - 1]}` });
+    shVid = new File([v], `meros-cristiano7-birthday-${r.day}-${r.month}.${v.name.split('.').pop()}`, { type: v.type });
+  } catch (e) { if (/debug/.test(location.search)) console.error('bd video', e); M && M.record(null); }
+  b.disabled = false; b.textContent = 'صوّر الفيديو';
+  if (sh.showModal) sh.showModal(); else sh.setAttribute('open', ''); shSet('vid');
+};
+if (!(pickMime() && HTMLCanvasElement.prototype.captureStream)) sh.querySelector('.sh-tab[data-m="vid"]').hidden = true;
 async function bdShare() {
   if (!bdLast) return;
   const btn = $('#bdShare'), lab = btn.lastChild, label = lab.textContent; btn.disabled = true; lab.textContent = 'تُجهَّز البطاقة…';
@@ -456,7 +528,8 @@ const loadMachine = async () => {
     const [mod, svg, logoSVG] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text()), fetch('img/meros-logo.svg').then(r => r.text())]);
     M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); }, ...bdHooks });
     machineEl.classList.add('live');
-  } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
+    if (bdForce) setTimeout(async () => { await loadGoals(); M.openBirthday(); setTimeout(() => { M.pickBirthday(+bdForce.slice(2), +bdForce.slice(0, 2)); setTimeout(() => M.reveal(), 900); }, 1600); }, 700);
+  } catch (e) { machineEl.classList.add('flat'); if (bdForce) setTimeout(async () => { await loadGoals(); bdD.value = +bdForce.slice(2); bdM.value = +bdForce.slice(0, 2); $('#bdGo').click(); }, 300); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };
 /* ---------- the archive sphere ---------- */
 const orbStage = $('#orbStage');
@@ -474,6 +547,7 @@ const loadOrb = async () => {
 const oIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { oIO.disconnect(); loadOrb(); } }, { rootMargin: '500px 0px' });
 oIO.observe(orbStage);
 
+if (bdForce) setTimeout(() => machineEl.scrollIntoView({ behavior: 'auto', block: 'center' }), 400);
 const mIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) { mIO.disconnect(); loadMachine(); } }, { rootMargin: '600px 0px' });
 mIO.observe(machineEl);
 
