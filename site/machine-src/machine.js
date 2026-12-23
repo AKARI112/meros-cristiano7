@@ -75,7 +75,7 @@ export function mountMachine(host, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 2.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   host.prepend(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = -1; renderer.domElement.remove(); opts.onLost && opts.onLost(); });
@@ -83,17 +83,33 @@ export function mountMachine(host, opts = {}) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  // a photo studio for the metal to reflect: dark walls, a big warm softbox, two tall strip lights and a soft top light.
+  // it is rendered once into the environment, so it costs nothing per frame
+  function studio() {
+    const env = new THREE.Scene();
+    const room = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+    { const pos = room.geometry.attributes.position, col = []; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 20; const v = .09 + Math.max(0, y) * .09; col.push(v * 1.05, v, v * .92); } room.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); }
+    env.add(room);
+    const panel = (w, h, c, k, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); return m; };
+    panel(7, 4.5, 0xfff1dc, 3.6, -5, 5, 7);      // warm key softbox, front left and high
+    panel(16, 5, 0xfff4e6, 1.25, 1, 1.5, 11);    // broad soft light behind the viewer, what the gold faces reflect
+    panel(.7, 9, 0xffffff, 7, 8, 1, 3);          // tall strip, right
+    panel(.7, 9, 0xf4f0ff, 5, -8.5, 0, -2);      // tall strip, back left, for the rim on the gold edges
+    panel(9, 2.2, 0xffffff, 1.6, 0, 9, 0);       // soft top light
+    panel(12, 3, 0x2a1d10, 1, 0, -6, 4);         // warm bounce from the floor
+    const t = pmrem.fromScene(env, .02).texture; env.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return t;
+  }
+  scene.environment = studio();
   const camera = new THREE.PerspectiveCamera(28, 1, .1, 100);
 
   /* materials */
-  const gunmetal = new THREE.MeshPhysicalMaterial({ color: 0x18191c, metalness: .85, roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
-  const gold = new THREE.MeshPhysicalMaterial({ color: 0xc9a46a, metalness: 1, roughness: .22, clearcoat: .3 });
-  const darkGold = new THREE.MeshPhysicalMaterial({ color: 0x8a6a3a, metalness: 1, roughness: .4 });
+  const gunmetal = new THREE.MeshPhysicalMaterial({ color: 0x18191c, metalness: .88, roughness: .32, clearcoat: .7, clearcoatRoughness: .14, anisotropy: .55, envMapIntensity: 1.15 });
+  const gold = new THREE.MeshPhysicalMaterial({ color: 0xc9a46a, metalness: 1, roughness: .17, clearcoat: .45, clearcoatRoughness: .08, envMapIntensity: 1.25 });
+  const darkGold = new THREE.MeshPhysicalMaterial({ color: 0x8a6a3a, metalness: 1, roughness: .32, anisotropy: .4, envMapIntensity: 1.1 });
   const enamel = new THREE.MeshPhysicalMaterial({ color: 0xf1ece2, metalness: .05, roughness: .28, clearcoat: 1, clearcoatRoughness: .08 });
   const ruby = new THREE.MeshPhysicalMaterial({ color: 0xc8262e, metalness: .1, roughness: .15, clearcoat: 1, transmission: .0 });
   const black = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: .9 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .05, transparent: true, opacity: .07, envMapIntensity: 1.2, depthWrite: false });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .03, transparent: true, opacity: .09, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: .02, depthWrite: false });
 
   const rig = new THREE.Group(); scene.add(rig);
   const machine = new THREE.Group(); rig.add(machine);
