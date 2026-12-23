@@ -354,8 +354,8 @@ export function mountMachine(host, opts = {}) {
   // engraved title and the key's label
   const wTitle = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .3), new THREE.MeshPhysicalMaterial({ map: plateTexture([['هدفه في يوم ميلادك', 92, 92, 600, 0], ['O TEU DIA · O GOLO DELE', 44, 196, 600, 14, '#b89a68']], 1600, 320), transparent: true, metalness: .6, roughness: .35 }));
   wTitle.position.set(WX, .84, WD + .055); wing.add(wTitle);
-  const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(.86, .1), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
-  wKeyLab.position.set(WX, -.95, WD + .055); wing.add(wKeyLab);
+  const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(.7, .082), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
+  wKeyLab.position.set(WX, -.81, WD + .055); wing.add(wKeyLab);
   // up and down keys for each drum, with generous invisible hit areas for fingers
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.09, 0); s.lineTo(0, .075); s.lineTo(.09, 0); s.lineTo(.06, 0); s.lineTo(0, .045); s.lineTo(-.06, 0); s.lineTo(-.09, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
@@ -367,7 +367,7 @@ export function mountMachine(host, opts = {}) {
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .46 : .62, .3), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
     hit.userData.btn = g; return g;
   }
-  chevron(dayX, true, 'd+'); chevron(dayX, false, 'd-'); chevron(monthX, true, 'm+'); chevron(monthX, false, 'm-');
+  const chDayUp = chevron(dayX, true, 'd+'), chDayDn = chevron(dayX, false, 'd-'), chMonUp = chevron(monthX, true, 'm+'), chMonDn = chevron(monthX, false, 'm-');
   // tap a drum to type the number instead
   // a soft glass reflection across both windows
   const sheenTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 512, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.34, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,248,230,.55)'); gr.addColorStop(.47, 'rgba(255,248,230,.12)'); gr.addColorStop(.55, 'rgba(255,248,230,.32)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -375,12 +375,12 @@ export function mountMachine(host, opts = {}) {
   const sheen1 = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), sheenMat); sheen1.position.set(0, wy, fz + .062); machine.add(sheen1);
   const sheen2 = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), sheenMat); sheen2.position.set(WX, winY, WD + .085); wing.add(sheen2);
   // the ruby key
-  const keyG = new THREE.Group(); keyG.position.set(WX, -.66, WD + .06); wing.add(keyG);
-  const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .06, 48), gold); keyRing.rotation.x = Math.PI / 2; keyRing.castShadow = true; keyG.add(keyRing);
-  const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .08, 48), ruby); keyCap.rotation.x = Math.PI / 2; keyCap.position.z = .05; keyG.add(keyCap);
-  const keyHit = new THREE.Mesh(new THREE.PlaneGeometry(.7, .4), hitMat); keyHit.position.z = .1; keyHit.userData.act = 'go'; keyG.add(keyHit); hits.push(keyHit);
+  const keyG = new THREE.Group(); keyG.position.set(WX, -.62, WD + .06); wing.add(keyG);
+  const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.115, .128, .05, 48), gold); keyRing.rotation.x = Math.PI / 2; keyRing.castShadow = true; keyG.add(keyRing);
+  const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(.084, .084, .06, 48), ruby); keyCap.rotation.x = Math.PI / 2; keyCap.position.z = .04; keyG.add(keyCap);
+  const keyHit = new THREE.Mesh(new THREE.PlaneGeometry(.44, .3), hitMat); keyHit.position.z = .1; keyHit.userData.act = 'go'; keyG.add(keyHit); hits.push(keyHit);
   const wingHit = new THREE.Mesh(new THREE.BoxGeometry(WW + .1, WH + .1, WD + .1), hitMat); wingHit.position.set(WX, 0, WD / 2); wingHit.userData.act = 'open'; wing.add(wingHit);
-  const keyLight = new THREE.PointLight(0xff4a52, 0, 1.2, 2); keyLight.position.set(WX, -.66, WD + .35); wing.add(keyLight);
+  const keyLight = new THREE.PointLight(0xff4a52, 0, 1.2, 2); keyLight.position.set(WX, -.62, WD + .35); wing.add(keyLight);
 
   const bd = { open: false, day: 4, month: 1, dayV: 5, monV: 1, busy: false, shown: false };
   const bdAngle = (v, N) => DIR * (v / N * TAU) + Math.PI / N;
@@ -569,7 +569,15 @@ export function mountMachine(host, opts = {}) {
     const dest = sfx.ctx.createMediaStreamDestination(); sfx.comp.connect(dest);
     return { stream: dest.stream, stop() { try { sfx.comp.disconnect(dest); } catch (e) {} } };
   }
-  return { press, retract, roll, record, replay, audioStream, openBirthday, closeBirthday, pickBirthday, reveal, replayBirthday, get plaqueOut() { return plaqueOut; }, get bdOpen() { return bd.open; } };
+  // where the wing's controls sit on screen, for the guide callouts drawn over the canvas
+  function anchors() {
+    const r = el.getBoundingClientRect(), v = new THREE.Vector3();
+    const at = o => { o.getWorldPosition(v); v.project(camera); return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height }; };
+    const bb = new THREE.Box3().setFromObject(wingBody); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) { v.set(cx, cy, cz).project(camera); const px = (v.x + 1) / 2 * r.width, py = (1 - v.y) / 2 * r.height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    return { w: r.width, h: r.height, dayUp: at(chDayUp), dayDn: at(chDayDn), monUp: at(chMonUp), monDn: at(chMonDn), key: at(keyG), wing: { x0, y0, x1, y1 }, open: bd.open && !bd.busy };
+  }
+  return { anchors, press, retract, roll, record, replay, audioStream, openBirthday, closeBirthday, pickBirthday, reveal, replayBirthday, get plaqueOut() { return plaqueOut; }, get bdOpen() { return bd.open; } };
 }
 
 /* ---------- the sphere: collection photos on a spinning shell, MEROS at the core, turning to the 7 ---------- */

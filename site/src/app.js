@@ -283,13 +283,14 @@ let bdLast = null;
 // one product family per result, picked at random and kept for the card, the picture, the video, the post and the X preview
 const BD_V = {
   t: { line: 'سارع بطلب تيشيرتات الـ1000 هدف', tw: 'سارع بطلب تيشيرتات الـ1000 هدف من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/t1.webp', 'img/v3/07_B1_turin_arcade.jpg', 'img/v3/08_B1_lisbon_courtyard.jpg'] },
-  h: { line: 'سارع بطلب هوديات الـ1000 هدف', tw: 'سارع بطلب هوديات الـ1000 هدف من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/v4-hd/16.webp', 'img/v3/06_B1_stadium_tunnel.jpg', 'img/v4-hd/8.webp'] }
+  h: { line: 'سارع بطلب هوديات الـ1000 هدف', tw: 'سارع بطلب هوديات الـ1000 هدف من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/v4-hd/16.webp', 'img/v3/06_B1_stadium_tunnel.jpg', 'img/v4-hd/8.webp'] },
+  p: { line: 'سارع بطلب هودي كريستيانو الفاخر', tw: 'سارع بطلب هودي كريستيانو الفاخر من كولكشن CRISTIANO 7، حصرياً لدى ميروس.', imgs: ['img/goat1.webp', 'img/goat2.webp', 'img/goat3.webp'] }
 };
 const bdQ = new URLSearchParams(location.search), bdForce = /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(bdQ.get('bd') || '') ? bdQ.get('bd') : null;
 let bdForceV = BD_V[bdQ.get('v')] ? bdQ.get('v') : null;
-function bdVariant(r) { r.v = bdForceV || (Math.random() < .5 ? 't' : 'h'); bdForceV = null; return r; }
+function bdVariant(r) { r.v = bdForceV || ['t', 'h', 'p'][Math.floor(Math.random() * 3)]; bdForceV = null; return r; }
 const pad2 = n => String(n).padStart(2, '0');
-function bdSlots(r) { const V = BD_V[r.v || 't']; return r.day % 2 ? ['img/cap2.webp', V.imgs[0], 'img/mp3.webp'] : [V.imgs[1], V.imgs[0], V.imgs[2]]; }
+function bdSlots(r) { const V = BD_V[r.v || 't']; return r.day % 2 && r.v !== 'p' ? ['img/cap2.webp', V.imgs[0], 'img/mp3.webp'] : [V.imgs[1], V.imgs[0], V.imgs[2]]; }
 function drawSlot(g, im, src, x, y, w, h) { cover(g, im, x, y, w, h, src === 'img/cap2.webp' ? .45 : .3); }
 function bdCode(r) { return pad2(r.month) + pad2(r.day) + '-' + r.v; }
 function bdXText(r) {
@@ -323,18 +324,71 @@ function bdRender(r) {
   $('#bdShare').onclick = () => shOpen(r); $('#bdBack').onclick = () => bdToast.onclick(); $('#bdAgain').onclick = () => { machineEl.classList.remove('bd-done'); bdToastHide(); machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); };
   setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), RM ? 0 : 400);
 }
-// a short guide the first time the wing opens, then it stays away
+// the first time the wing opens: game-style callouts, lines that draw out from each control to a label set away from the machine
+let coStop = null;
 function bdGuide() {
-  let seen = false; try { seen = localStorage.getItem('c7-bd-guide') === '1'; } catch (e) {}
-  if (seen || !M) return; try { localStorage.setItem('c7-bd-guide', '1'); } catch (e) {}
-  const g = $('#bdGuide'); g.hidden = false; requestAnimationFrame(() => g.classList.add('in'));
-  const hide = () => { g.classList.remove('in'); setTimeout(() => { g.hidden = true; }, 500); machineEl.removeEventListener('pointerdown', hide); };
-  setTimeout(() => machineEl.addEventListener('pointerdown', hide), 600); setTimeout(hide, 6500);
+  let seen = false; try { seen = localStorage.getItem('c7-bd-guide2') === '1'; } catch (e) {}
+  if (seen || !M || !M.anchors) return; try { localStorage.setItem('c7-bd-guide2', '1'); } catch (e) {}
+  const g = $('#bdGuide'), svg = g.querySelector('svg'), labA = g.querySelector('[data-k=arrows]'), labK = g.querySelector('[data-k=key]');
+  const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  svg.innerHTML = '';
+  // three lines: two to the arrows, one to the key; each has a head at the control and a ring at its start
+  const L = [0, 1, 2].map(() => ({ path: mk('path', { class: 'co-ln' }), head: mk('path', { class: 'co-hd', d: 'M0 0 L-11 -5.5 L-8 0 L-11 5.5 Z' }), dot: mk('circle', { class: 'co-dt', r: 3.2 }), ring: mk('circle', { class: 'co-rg', r: 9 }) }));
+  g.hidden = false; const t0 = performance.now(); let raf = 0, alive = true;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function place(lab, x, y, ax, ay) { lab.style.transform = `translate(${Math.round(x - ax * lab.offsetWidth)}px,${Math.round(y - ay * lab.offsetHeight)}px)`; }
+  function frame(now) {
+    if (!alive) return;
+    const A = M.anchors(), mr = machineEl.getBoundingClientRect(), cr = machineEl.querySelector('canvas').getBoundingClientRect(), ox = cr.left - mr.left, oy = cr.top - mr.top;
+    const P = o => ({ x: o.x + ox, y: o.y + oy }), w = { x0: A.wing.x0 + ox, x1: A.wing.x1 + ox, y0: A.wing.y0 + oy, y1: A.wing.y1 + oy };
+    const mU = P(A.monUp), dU = P(A.dayUp), key = P(A.key), W = mr.width, side = w.x0 > 250;
+    svg.setAttribute('viewBox', `0 0 ${W} ${mr.height}`); svg.setAttribute('width', W); svg.setAttribute('height', mr.height);
+    let sA, sK; // where each line starts, at its label
+    if (side) {
+      // wide screens: labels to the left of the wing, lines run in from the side
+      const lx = w.x0 - 40;
+      labA.dataset.side = labK.dataset.side = 'l';
+      const ay = clamp(Math.min(mU.y, dU.y) - 30, 8 + labA.offsetHeight / 2, mr.height - 8);
+      const ky = clamp(key.y + 34, 0, mr.height - 8 - labK.offsetHeight / 2);
+      place(labA, lx, ay, 1, .5); place(labK, lx, ky, 1, .5);
+      sA = { x: lx + 8, y: ay }; sK = { x: lx + 8, y: ky };
+    } else {
+      // phones: one label above the wing, one below it, lines drop in from them
+      labA.dataset.side = 't'; labK.dataset.side = 'b';
+      const ax = clamp((mU.x + dU.x) / 2, labA.offsetWidth / 2 + 8, W - labA.offsetWidth / 2 - 8), ay = w.y0 - 16;
+      const kx = clamp(key.x, labK.offsetWidth / 2 + 8, W - labK.offsetWidth / 2 - 8), ky = w.y1 + 16;
+      place(labA, ax, ay, .5, 1); place(labK, kx, ky, .5, 0);
+      sA = { x: ax, y: ay + 6 }; sK = { x: kx, y: ky - 6 };
+    }
+    const seg = [[sA, mU, 0], [sA, dU, 120], [sK, key, 520]];
+    const t = now - t0;
+    seg.forEach(([a, b, delay], i) => {
+      const l = L[i], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      // stop short of the control so the head sits just outside it
+      const stop = Math.max(0, len - 16), ux = dx / len, uy = dy / len;
+      const q = RM ? 1 : clamp((t - 250 - delay) / 650, 0, 1), e = 1 - Math.pow(1 - q, 3), cur = stop * e;
+      const ex = a.x + ux * cur, ey = a.y + uy * cur;
+      l.path.setAttribute('d', `M${a.x} ${a.y} L${ex} ${ey}`);
+      l.head.setAttribute('transform', `translate(${ex} ${ey}) rotate(${Math.atan2(uy, ux) * 180 / Math.PI})`);
+      l.head.style.opacity = q > 0 ? 1 : 0; l.dot.setAttribute('cx', a.x); l.dot.setAttribute('cy', a.y); l.dot.style.opacity = q > 0 ? 1 : 0;
+      l.ring.setAttribute('cx', b.x); l.ring.setAttribute('cy', b.y); l.ring.style.opacity = q >= 1 ? 1 : 0;
+    });
+    labA.classList.toggle('in', RM || t > 250); labK.classList.toggle('in', RM || t > 770);
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  const hide = () => {
+    if (!alive) return; alive = false; g.classList.add('out'); machineEl.removeEventListener('pointerdown', hide);
+    setTimeout(() => { cancelAnimationFrame(raf); g.hidden = true; g.classList.remove('out'); labA.classList.remove('in'); labK.classList.remove('in'); }, 450);
+  };
+  coStop = hide;
+  setTimeout(() => machineEl.addEventListener('pointerdown', hide), 900); if (!/coHold/.test(location.search)) setTimeout(hide, 9000);
 }
 function bdOpenUI() { setTimeout(bdGuide, 1500); machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق النافذة'; bdBtn.querySelector('small').textContent = ''; bdHint.hidden = false; bdPickSync(true); }
 function bdClose() {
   bdCard.classList.remove('in'); setTimeout(() => { bdCard.hidden = true; }, RM ? 0 : 500);
   machineEl.classList.remove('bd-on', 'bd-done'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'ما الهدف الذي سجّله في يوم ميلادك؟'; bdBtn.querySelector('small').textContent = 'اضغط لتعرف'; bdHint.hidden = true;
+  if (coStop) coStop();
   if (M) M.closeBirthday();
   machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
 }
@@ -394,21 +448,23 @@ async function bdVideo() {
 
 function bdSeal(g, x, y, r) {
   const ords = r.pick.ords, txt = ords.length === 1 ? String(ords[0]) : ords.length === 2 ? ords[0] + '·' + ords[1] : ords[0] + '–' + ords[ords.length - 1];
-  const R = 58;
+  const R = 33, F = R - 6;
   g.save(); g.direction = 'ltr';
-  g.shadowColor = 'rgba(40,25,6,.55)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  g.shadowColor = 'rgba(40,25,6,.55)'; g.shadowBlur = 7; g.shadowOffsetY = 2;
   const rim = g.createLinearGradient(x - R, y - R, x + R, y + R); rim.addColorStop(0, '#fbe7b8'); rim.addColorStop(.45, '#a57b3a'); rim.addColorStop(1, '#e8c98c');
   g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = rim; g.fill(); g.restore();
   g.save();
-  for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 2), y + Math.sin(a) * (R - 2)); g.lineTo(x + Math.cos(a) * (R - 7), y + Math.sin(a) * (R - 7)); g.strokeStyle = 'rgba(70,46,12,.45)'; g.lineWidth = 2; g.stroke(); }
-  const face = g.createRadialGradient(x - 14, y - 16, 4, x, y, R - 9); face.addColorStop(0, '#f6dea8'); face.addColorStop(1, '#b88d4b');
-  g.beginPath(); g.arc(x, y, R - 9, 0, Math.PI * 2); g.fillStyle = face; g.fill();
-  g.strokeStyle = 'rgba(70,46,12,.5)'; g.lineWidth = 1.5; g.stroke();
-  g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = '#3a280e';
-  g.font = '700 12px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', x, y - 16);
-  let fs = 30; g.font = `800 ${fs}px LamaX`; if ('letterSpacing' in g) g.letterSpacing = '0px'; while (g.measureText(txt).width > 82 && fs > 14) { fs -= 1; g.font = `800 ${fs}px LamaX`; }
-  g.fillStyle = 'rgba(255,240,205,.6)'; g.fillText(txt, x, y + 12 + 1.5); g.fillStyle = '#3a280e'; g.fillText(txt, x, y + 12);
-  g.font = '600 11px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText('/ 1000', x, y + 32);
+  for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 1.5), y + Math.sin(a) * (R - 1.5)); g.lineTo(x + Math.cos(a) * (R - 4.5), y + Math.sin(a) * (R - 4.5)); g.strokeStyle = 'rgba(70,46,12,.45)'; g.lineWidth = 1.2; g.stroke(); }
+  const face = g.createRadialGradient(x - 8, y - 9, 2, x, y, F); face.addColorStop(0, '#f6dea8'); face.addColorStop(1, '#b88d4b');
+  g.beginPath(); g.arc(x, y, F, 0, Math.PI * 2); g.fillStyle = face; g.fill();
+  g.strokeStyle = 'rgba(70,46,12,.5)'; g.lineWidth = 1.3; g.stroke();
+  g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a280e';
+  // each line is fitted to the chord of the face at its height, with room to spare
+  const fit = (t, weight, size, min, dy, sp) => { let f = size; const room = () => 2 * Math.sqrt(Math.max(0, F * F - Math.pow(Math.abs(dy) + f * .55, 2))) * .78; for (;;) { g.font = `${weight} ${f}px LamaX`; if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; if (g.measureText(t).width <= room() || f <= min) break; f -= .5; } return f; };
+  fit(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', 700, 6.5, 5, -10.5, .8); g.fillText(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', x, y - 10.5);
+  fit(txt, 800, 14, 7, 1, 0); g.fillStyle = 'rgba(255,240,205,.6)'; g.fillText(txt, x, y + 1.9); g.fillStyle = '#3a280e'; g.fillText(txt, x, y + 1);
+  fit('/ 1000', 600, 6, 4.5, 11.5, .8); g.fillText('/ 1000', x, y + 11.5);
+  g.textBaseline = 'alphabetic';
   if ('letterSpacing' in g) g.letterSpacing = '0px'; g.restore();
 }
 async function bdImage(r) {
@@ -443,7 +499,7 @@ async function bdImage(r) {
   words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > pw - 120) { lines.push(line); line = w; } else line = t; }); lines.push(line);
   const nl = r.dist === 0 ? 1 : 3; lines.slice(0, nl).forEach((l, i) => g.fillText(l, W / 2, py + 462 + i * 46));
   // the seal: the number of this goal on the road to 1000, only on a day he scored
-  if (r.dist === 0) bdSeal(g, W / 2, py + 528, r);
+  if (r.dist === 0) bdSeal(g, W / 2, py + 542, r);
   // the invitation
   g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '600 50px Lama'; g.fillText(V.line, W / 2, 1068);
   g.fillStyle = '#e2c48f'; g.font = '500 34px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1122);

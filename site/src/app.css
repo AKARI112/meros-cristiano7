@@ -862,3 +862,31 @@ footer .wrap.rights{align-items:flex-start;gap:12px}.rights .rmark{display:block
 .sh-b:disabled{opacity:.45;cursor:default}
 
 .bd-date{white-space:nowrap;font-size:clamp(28px,8.2vw,62px)!important}
+
+/* v11: guide callouts drawn out from the wing's controls */
+.bd-co{position:absolute;inset:0;z-index:4;pointer-events:none;transition:opacity .4s}
+.bd-co[hidden]{display:none}
+.bd-co.out{opacity:0}
+.co-svg{position:absolute;left:0;top:0;overflow:visible}
+.co-ln{fill:none;stroke:#e2c48f;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(226,196,143,.55))}
+.co-hd{fill:#f3dfb6;filter:drop-shadow(0 0 4px rgba(226,196,143,.7));transition:opacity .2s}
+.co-dt{fill:#f3dfb6;transition:opacity .2s}
+.co-rg{fill:none;stroke:#f3dfb6;stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:coRing 1.3s ease-out infinite;transition:opacity .3s}
+@keyframes coRing{from{transform:scale(.55);stroke-opacity:1}to{transform:scale(1.9);stroke-opacity:0}}
+.co-lab{position:absolute;left:0;top:0;max-width:min(240px,62vw);display:grid;gap:3px;padding:9px 13px;border-radius:12px;background:linear-gradient(180deg,rgba(20,16,10,.9),rgba(10,9,8,.9));border:1px solid rgba(226,196,143,.55);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,205,.12);color:#f3eee5;text-align:right;opacity:0;transition:opacity .35s,clip-path .45s cubic-bezier(.22,1,.36,1);clip-path:inset(0 0 0 100% round 12px)}
+.co-lab.in{opacity:1;clip-path:inset(0 0 0 0 round 12px)}
+.co-lab[data-side=t],.co-lab[data-side=b]{text-align:center;clip-path:inset(0 50% 0 50% round 12px)}
+.co-lab[data-side=t].in,.co-lab[data-side=b].in{clip-path:inset(0 0 0 0 round 12px)}
+.co-lab b{font-size:12.5px;font-weight:700;color:#e2c48f;letter-spacing:.2px}
+.co-lab span{font-size:11.5px;line-height:1.45;color:#d8d1c4}
+@media(prefers-reduced-motion:reduce){.co-rg{animation:none}}
+
+/* v11b: the result card reads from the middle */
+.bd-card{text-align:center}
+.bd-top{flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.bd-date{text-align:center!important}
+.bd-match,.bd-comp,.bd-note,.bd-also{text-align:center}
+.bd-more{justify-items:center}
+.bd-more li{justify-content:center;flex-wrap:wrap;text-align:center}
+.bd-more b{min-width:0}
+.bd-acts,.bd-acts2{justify-content:center}

@@ -26,7 +26,7 @@ const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو',
 const DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const SITE = 'https://cristiano.merosx.com';
 let pages = 0;
-for (let m = 1; m <= 12; m++) for (let d = 1; d <= DIM[m - 1]; d++) for (const v of ['t', 'h']) {
+for (let m = 1; m <= 12; m++) for (let d = 1; d <= DIM[m - 1]; d++) for (const v of ['t', 'h', 'p']) {
   const code = String(m).padStart(2, '0') + String(d).padStart(2, '0') + '-' + v;
   const img = `img/og/${code}.webp`;
   try { await fs.access(path.join(DIST, img)); } catch { continue; }
