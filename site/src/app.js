@@ -447,25 +447,36 @@ async function bdVideo() {
 }
 
 function bdSeal(g, x, y, r) {
-  const ords = r.pick.ords, txt = ords.length === 1 ? String(ords[0]) : ords.length === 2 ? ords[0] + '·' + ords[1] : ords[0] + '–' + ords[ords.length - 1];
-  const R = 33, F = R - 6;
+  // a black plate like the engraved plates on trophies: brushed black metal, four gold screws, the goal number cut in gold, a thin gold rule at the foot
+  const p4 = n => String(n).padStart(4, '0'), ords = r.pick.ords;
+  const num = ords.length === 1 ? p4(ords[0]) : ords.length === 2 ? p4(ords[0]) + ' · ' + p4(ords[1]) : p4(ords[0]) + ' – ' + p4(ords[ords.length - 1]);
+  const PW = 300, PH = 64, x0 = x - PW / 2, y0 = y - PH / 2;
   g.save(); g.direction = 'ltr';
-  g.shadowColor = 'rgba(40,25,6,.55)'; g.shadowBlur = 7; g.shadowOffsetY = 2;
-  const rim = g.createLinearGradient(x - R, y - R, x + R, y + R); rim.addColorStop(0, '#fbe7b8'); rim.addColorStop(.45, '#a57b3a'); rim.addColorStop(1, '#e8c98c');
-  g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = rim; g.fill(); g.restore();
-  g.save();
-  for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 1.5), y + Math.sin(a) * (R - 1.5)); g.lineTo(x + Math.cos(a) * (R - 4.5), y + Math.sin(a) * (R - 4.5)); g.strokeStyle = 'rgba(70,46,12,.45)'; g.lineWidth = 1.2; g.stroke(); }
-  const face = g.createRadialGradient(x - 8, y - 9, 2, x, y, F); face.addColorStop(0, '#f6dea8'); face.addColorStop(1, '#b88d4b');
-  g.beginPath(); g.arc(x, y, F, 0, Math.PI * 2); g.fillStyle = face; g.fill();
-  g.strokeStyle = 'rgba(70,46,12,.5)'; g.lineWidth = 1.3; g.stroke();
-  g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a280e';
-  // each line is fitted to the chord of the face at its height, with room to spare
-  const fit = (t, weight, size, min, dy, sp) => { let f = size; const room = () => 2 * Math.sqrt(Math.max(0, F * F - Math.pow(Math.abs(dy) + f * .55, 2))) * .78; for (;;) { g.font = `${weight} ${f}px LamaX`; if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; if (g.measureText(t).width <= room() || f <= min) break; f -= .5; } return f; };
-  fit(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', 700, 6.5, 5, -10.5, .8); g.fillText(ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº', x, y - 10.5);
-  fit(txt, 800, 14, 7, 1, 0); g.fillStyle = 'rgba(255,240,205,.6)'; g.fillText(txt, x, y + 1.9); g.fillStyle = '#3a280e'; g.fillText(txt, x, y + 1);
-  fit('/ 1000', 600, 6, 4.5, 11.5, .8); g.fillText('/ 1000', x, y + 11.5);
-  g.textBaseline = 'alphabetic';
-  if ('letterSpacing' in g) g.letterSpacing = '0px'; g.restore();
+  g.shadowColor = 'rgba(30,18,4,.55)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  rrect(g, x0, y0, PW, PH, 7); const base = g.createLinearGradient(0, y0, 0, y0 + PH); base.addColorStop(0, '#26262a'); base.addColorStop(.5, '#141416'); base.addColorStop(1, '#0b0b0c'); g.fillStyle = base; g.fill(); g.restore();
+  g.save(); rrect(g, x0, y0, PW, PH, 7); g.clip();
+  // brushed grain: faint horizontal strokes
+  for (let i = 0; i < 70; i++) { const yy = y0 + 1 + i * (PH - 2) / 70; g.fillStyle = `rgba(255,255,255,${(.018 + ((i * 37) % 11) / 400).toFixed(3)})`; g.fillRect(x0, yy, PW, .6); }
+  const sh = g.createLinearGradient(x0, y0, x0 + PW, y0 + PH); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.42, 'rgba(255,255,255,.07)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x0, y0, PW, PH);
+  g.restore();
+  g.save(); g.direction = 'ltr';
+  rrect(g, x0 + .5, y0 + .5, PW - 1, PH - 1, 7); g.strokeStyle = 'rgba(226,196,143,.55)'; g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.moveTo(x0 + 8, y0 + 1.5); g.lineTo(x0 + PW - 8, y0 + 1.5); g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
+  // gold screws
+  [[x0 + 11, y0 + 11], [x0 + PW - 11, y0 + 11], [x0 + 11, y0 + PH - 11], [x0 + PW - 11, y0 + PH - 11]].forEach(([sx, sy], k) => {
+    const sg = g.createRadialGradient(sx - 1.4, sy - 1.6, .4, sx, sy, 4.4); sg.addColorStop(0, '#fbe7b8'); sg.addColorStop(.6, '#b88d4b'); sg.addColorStop(1, '#6b4f24');
+    g.beginPath(); g.arc(sx, sy, 4.2, 0, Math.PI * 2); g.fillStyle = sg; g.fill();
+    const a = .6 + k * .7; g.beginPath(); g.moveTo(sx - Math.cos(a) * 2.6, sy - Math.sin(a) * 2.6); g.lineTo(sx + Math.cos(a) * 2.6, sy + Math.sin(a) * 2.6); g.strokeStyle = 'rgba(50,32,8,.8)'; g.lineWidth = .9; g.stroke();
+  });
+  const gold = (yTop, yBot) => { const gg = g.createLinearGradient(0, yTop, 0, yBot); gg.addColorStop(0, '#fbe7b8'); gg.addColorStop(.5, '#e2c48f'); gg.addColorStop(1, '#a9803f'); return gg; };
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const cut = (t, ty, font, sp, maxW) => { g.font = font; if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; let f = font; while (g.measureText(t).width > maxW) { const m = f.match(/(\d+(?:\.\d+)?)px/); const n = +m[1] - .5; if (n < 6) break; f = f.replace(m[0], n + 'px'); g.font = f; } g.fillStyle = 'rgba(0,0,0,.85)'; g.fillText(t, x, ty - .8); g.fillStyle = gold(ty - 10, ty + 10); g.fillText(t, x, ty); };
+  cut((ords.length > 1 ? 'GOLOS Nº' : 'GOLO Nº') + '  ·  ROAD TO 1000', y - 15, '600 9px LamaX', 2.4, PW - 60);
+  cut(num, y + 5, '600 21px LamaX', 2, PW - 60);
+  // the thin gold rule at the foot
+  const rl = g.createLinearGradient(x0 + 40, 0, x0 + PW - 40, 0); rl.addColorStop(0, 'rgba(226,196,143,0)'); rl.addColorStop(.5, 'rgba(226,196,143,.95)'); rl.addColorStop(1, 'rgba(226,196,143,0)');
+  g.fillStyle = rl; g.fillRect(x0 + 40, y0 + PH - 12, PW - 80, 1.4);
+  if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textBaseline = 'alphabetic'; g.restore();
 }
 async function bdImage(r) {
   await document.fonts.ready;
@@ -499,7 +510,7 @@ async function bdImage(r) {
   words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > pw - 120) { lines.push(line); line = w; } else line = t; }); lines.push(line);
   const nl = r.dist === 0 ? 1 : 3; lines.slice(0, nl).forEach((l, i) => g.fillText(l, W / 2, py + 462 + i * 46));
   // the seal: the number of this goal on the road to 1000, only on a day he scored
-  if (r.dist === 0) bdSeal(g, W / 2, py + 542, r);
+  if (r.dist === 0) bdSeal(g, W / 2, py + 522, r);
   // the invitation
   g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '600 50px Lama'; g.fillText(V.line, W / 2, 1068);
   g.fillStyle = '#e2c48f'; g.font = '500 34px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1122);
