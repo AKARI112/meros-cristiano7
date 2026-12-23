@@ -890,3 +890,8 @@ footer .wrap.rights{align-items:flex-start;gap:12px}.rights .rmark{display:block
 .bd-more li{justify-content:center;flex-wrap:wrap;text-align:center}
 .bd-more b{min-width:0}
 .bd-acts,.bd-acts2{justify-content:center}
+
+/* v11c: no selection or tap highlight on the machines when pressed, held or tapped fast */
+.machine,.machine canvas,.machine *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.machine canvas{outline:none}
+.machine ::selection,.machine::selection{background:transparent}

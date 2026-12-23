@@ -497,6 +497,9 @@ export function mountMachine(host, opts = {}) {
   let tx = 0, ty = 0, yaw = 0, pitch = 0, dragYaw = 0, drag = null, moved = 0;
   const el = renderer.domElement;
   el.style.touchAction = 'pan-y'; el.style.cursor = 'pointer';
+  // a long press or fast taps must not select, highlight or open the phone's menu on the canvas
+  el.style.webkitTapHighlightColor = 'transparent'; el.style.userSelect = el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none';
+  ['contextmenu', 'selectstart', 'dragstart'].forEach(t => el.addEventListener(t, e => e.preventDefault()));
   el.addEventListener('pointermove', e => {
     const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - .5) * 2; ty = ((e.clientY - r.top) / r.height - .5) * 2;
     if (drag && e.pointerType === 'mouse') { const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); dragYaw = Math.max(-.7, Math.min(.7, drag.y0 + dx / r.width * 2.2)); }
