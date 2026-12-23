@@ -316,7 +316,7 @@ bdBtn.onclick = async () => {
   if (bdBtn.classList.contains('on')) { bdClose(); return; }
   await loadGoals();
   if (M) { machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); M.openBirthday(); bdOpenUI(); }
-  else { bdOpenUI(); $('#bdFlat').hidden = false; }
+  else { bdOpenUI(); }
 };
 // without 3D: two plain lists, the same result card
 const bdD = $('#bdDay'), bdM = $('#bdMon');
