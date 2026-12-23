@@ -337,6 +337,8 @@ let bdDone = false; try { bdDone = localStorage.getItem('c7-bd') === '1'; } catc
 const mpLock = $('#mpLock');
 function bdUnlock() { bdDone = true; try { localStorage.setItem('c7-bd', '1'); } catch (e) {} machineEl.classList.remove('locked'); mpLock.hidden = true; }
 if (!bdDone) { machineEl.classList.add('locked'); mpLock.hidden = false; }
+// arriving from the store's banner (#bd): bring the birthday button into view and give it a nudge
+if (location.hash === '#bd') setTimeout(() => { bdBtn.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => { bdBtn.classList.add('nudge'); }, 900); }, 1200);
 function bdNudge() { bdBtn.classList.remove('nudge'); void bdBtn.offsetWidth; bdBtn.classList.add('nudge'); bdBtn.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }
 // the birthday reveal as a video: wing open, the drums turning to the year, the plaque, then the card with the pieces
 let bdVidFile = null, bdVidFor = '';
