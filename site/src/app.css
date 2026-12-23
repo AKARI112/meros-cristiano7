@@ -671,3 +671,41 @@ h1,h2,h3{text-rendering:geometricPrecision}
 .card .ph .nw-badge{top:12px;left:12px;right:auto;font-size:10px;padding:4px 10px}
 @media(max-width:900px){.nw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nw-card,.nw-card.big{grid-column:span 1}.nw-card.big{grid-column:span 2}.nw-info p{font-size:14px}}
 @media(max-width:560px){.nw-card{grid-column:span 2}.nw-card:not(.big) .nw-media{aspect-ratio:4/5}}
+
+/* v7: his goal on your birthday */
+.bd-ctrl{display:grid;justify-items:center;gap:10px;margin:14px auto 0;padding:0 16px;text-align:center}
+.bd-btn{display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 24px;border-radius:999px;border:1px solid rgba(226,196,143,.55);background:linear-gradient(160deg,rgba(226,196,143,.16),rgba(10,10,12,.7));color:var(--ink);font:600 15px Lama;cursor:pointer;transition:transform .3s var(--ease),border-color .3s,background .3s}
+.bd-btn svg{width:20px;height:20px;fill:none;stroke:var(--gold2);stroke-width:1.6;stroke-linecap:round}
+.bd-btn small{font:600 10px LamaX;letter-spacing:.22em;color:var(--gold)}
+.bd-btn:hover{transform:translateY(-2px);border-color:var(--gold2)}
+.bd-btn.on{background:rgba(10,10,12,.7);border-color:var(--line)}
+.bd-hint{margin:0;max-width:420px;font-size:13px;color:var(--mute);line-height:1.7}
+.bd-flat{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;font-size:14px;color:var(--mute)}
+.bd-flat select{background:var(--bg3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 14px Lama;margin-inline-start:6px}
+.bd-card{max-width:760px;margin:22px auto 0;padding:26px clamp(18px,4vw,34px) 24px;border-radius:24px;background:linear-gradient(165deg,#1b1813,#0f0f11 60%);border:1px solid rgba(226,196,143,.32);box-shadow:0 40px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,240,210,.08);opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .6s var(--ease);scroll-margin-bottom:24px}
+.bd-card.in{opacity:1;transform:none}
+.bd-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline}
+.bd-k{color:var(--gold2);font-weight:600;font-size:14px}
+.bd-src{font-size:11px;color:var(--dim)}
+.bd-date{margin:10px 0 6px;font:800 clamp(38px,8vw,66px)/1 LamaX;letter-spacing:.04em;background:linear-gradient(170deg,#fff3d8,var(--gold2) 40%,var(--gold) 70%);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:start}
+.bd-match{margin:6px 0 2px;font-size:clamp(18px,2.6vw,22px);font-weight:600;color:var(--ink)}
+.bd-match b{font:800 1em LamaX;color:var(--gold2);margin:0 4px}
+.bd-comp{margin:0;color:var(--mute);font-size:14px}
+.bd-note{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:rgba(201,164,106,.1);border:1px solid rgba(201,164,106,.22);color:var(--ink);font-size:15px;line-height:1.7}
+.bd-note.near{background:rgba(184,50,58,.08);border-color:rgba(184,50,58,.3)}
+.bd-more{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.bd-more li{display:flex;gap:12px;align-items:baseline;font-size:14px;color:var(--mute)}
+.bd-more b{font:700 14px LamaX;color:var(--gold);min-width:44px}
+.bd-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.bd-acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* v7: the rights notice at the very end of the page */
+.rights{display:flex;align-items:center;gap:16px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.rights img{height:34px;width:auto;flex:none;opacity:.9}
+.rights p{margin:0;font-size:12px;line-height:1.85;color:var(--dim)}
+.rights p b{color:var(--mute);font-weight:600}
+.rights .en{display:block;font:500 11px LamaX;letter-spacing:.04em;color:var(--dim);margin-top:2px}
+footer .wrap.rights{justify-content:flex-start;flex-wrap:nowrap}
+.bd-flat[hidden],.bd-card[hidden],.bd-hint[hidden]{display:none}
+.machine.bd-on .m-press{opacity:0;pointer-events:none;transition:opacity .4s}
+.bd-also{margin:14px 0 0;font-size:13px;color:var(--gold)}
+.bd-also+.bd-more{margin-top:6px}

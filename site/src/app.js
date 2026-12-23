@@ -99,7 +99,7 @@ function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 async function plaqueImage() {
   await document.fonts.ready;
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v3/06_B1_stadium_tunnel.jpg', 'img/v3/05_L1_belem_colonnade.jpg', 'img/v3/07_B1_turin_arcade.jpg', 'img/cr7-mark.svg'].map(loadImg));
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v4-hd/16.webp', 'img/t1.webp', 'img/v4-hd/8.webp', 'img/cr7-mark.svg'].map(loadImg));
   g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
   // three pieces across the top
   const ph = 430, gw = (W - 80 - 24) / 3;
@@ -122,8 +122,8 @@ async function plaqueImage() {
   rows.forEach(([n, t], i) => { const y = py + 352 + i * 58; g.beginPath(); g.moveTo(px + 80, y - 40); g.lineTo(px + pw - 80, y - 40); g.stroke(); g.textAlign = 'right'; g.direction = 'rtl'; g.font = '500 31px Lama'; g.fillText(t, px + pw - 90, y); g.textAlign = 'left'; g.direction = 'ltr'; g.font = '800 34px LamaX'; g.fillText(n, px + 90, y); });
   g.textAlign = 'center'; g.direction = 'rtl'; g.font = '500 34px Lama'; g.fillText('بقيت تسعة أهداف على الألف', W / 2, py + phh - 50);
   // the invitation
-  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '500 52px Lama'; g.fillText('سارع بشراء كولكشن كريستيانو', W / 2, 1120);
-  g.fillStyle = '#e2c48f'; g.font = '500 36px Lama'; g.fillText('حصرياً من متجر ميروس', W / 2, 1176);
+  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '500 52px Lama'; g.fillText('سارع بطلب تيشيرت الألف هدف', W / 2, 1120);
+  g.fillStyle = '#e2c48f'; g.font = '500 36px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1176);
   g.direction = 'ltr';
   const lh = 44, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, 70, 1270 - lh / 2, lw, lh);
   g.fillStyle = '#a7a199'; g.textAlign = 'right'; g.font = '600 26px LamaX'; g.fillText('cristiano.merosx.com', W - 70, 1280);
@@ -229,13 +229,142 @@ $('#plShare').onclick = async () => {
   btn.disabled = false; lab.textContent = label;
 };
 
+
+/* ---------- his goal on your birthday: the wing on the machine, the result card, and its share picture ---------- */
+const MON_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const TEAM = { spo: ['سبورتنغ لشبونة', 'SPORTING CP'], mu: ['مانشستر يونايتد', 'MAN UNITED'], rm: ['ريال مدريد', 'REAL MADRID'], juv: ['يوفنتوس', 'JUVENTUS'], nas: ['النصر', 'AL NASSR'], por: ['البرتغال', 'PORTUGAL'] };
+let GOALS = null;
+const loadGoals = () => GOALS ? Promise.resolve(GOALS) : import('./js/goals.js').then(m => (GOALS = m.default));
+const dayWords = d => d === 1 ? 'بيوم واحد' : d === 2 ? 'بيومين' : d <= 10 ? `بـ${d} أيام` : `بـ${d} يوماً`;
+const timesWords = k => k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k <= 10 ? `${k} مرات` : `${k} مرة`;
+function findBirthday(day, month) {
+  const G = GOALS, doy = (m, d) => Math.round((Date.UTC(2024, m - 1, d) - Date.UTC(2024, 0, 1)) / 864e5);
+  const byDoy = new Map();
+  G.forEach((g, i) => { const m = Math.floor(g[0] / 100) % 100, d = g[0] % 100, k = doy(m, d); if (!byDoy.has(k)) byDoy.set(k, []); byDoy.get(k).push(i); });
+  const t = doy(month, day);
+  let dist = 0, dir = '', list = byDoy.get(t);
+  for (let k = 1; !list && k <= 183; k++) {
+    if (byDoy.has((t + k) % 366)) { list = byDoy.get((t + k) % 366); dist = k; dir = 'after'; }
+    else if (byDoy.has((t - k + 366) % 366)) { list = byDoy.get((t - k + 366) % 366); dist = k; dir = 'before'; }
+  }
+  // the days he scored on that date, one entry per match
+  const matches = [];
+  list.forEach(i => { const g = G[i], last = matches[matches.length - 1]; if (last && last.date === g[0]) { last.ords.push(i + 1); } else matches.push({ date: g[0], team: g[1], opp: g[2], comp: g[3], score: g[4], ords: [i + 1] }); });
+  // the one the machine shows: the match with the most goals, then the most recent
+  const pick = matches.slice().sort((a, b) => b.ords.length - a.ords.length || b.date - a.date)[0];
+  const y = Math.floor(pick.date / 1e4), m = Math.floor(pick.date / 100) % 100, d = pick.date % 100;
+  const ord = pick.ords.length > 1 ? `${String(pick.ords[0]).padStart(4, '0')}–${String(pick.ords[pick.ords.length - 1]).padStart(4, '0')}` : String(pick.ords[0]).padStart(4, '0');
+  const n = pick.ords.length, sc = pick.score.replace('-', '–');
+  const note = dist === 0
+    ? (matches.length > 1 ? `سجّل في يوم ميلادك ${timesWords(matches.length)} عبر مسيرته.` : 'سجّل في يوم ميلادك تماماً.')
+    : `لم يسجّل في ${day} ${MON_AR[month - 1]} في أي سنة، وأقرب هدف إلى يوم ميلادك جاء ${dir === 'after' ? 'بعده' : 'قبله'} ${dayWords(dist)}.`;
+  const plaqueNote = dist === 0 ? (n > 1 ? `${n === 2 ? 'هدفان' : n + ' أهداف'} في يوم ميلادك` : 'هدف في يوم ميلادك') : `أقرب هدف: ${dir === 'after' ? 'بعد' : 'قبل'} يوم ميلادك ${dayWords(dist)}`;
+  return {
+    day, month, year: y, m, d, dist, dir, pick, matches, ord, n, note,
+    plaque: [
+      ['MEROS · O TEU DIA · ' + String(day).padStart(2, '0') + '/' + String(month).padStart(2, '0'), 56, 130, 600, 16, '#4a3416'],
+      [`${String(d).padStart(2, '0')} · ${String(m).padStart(2, '0')} · ${y}`, 190, 340, 800, 8, '#2c1f0e'],
+      [`${TEAM[pick.team][1]}  ${sc}  ${pick.opp.toUpperCase()}`, 80, 540, 700, 4, '#2c1f0e'],
+      [`${pick.comp.toUpperCase()}  ·  ${n > 1 ? 'GOLOS' : 'GOLO'} Nº ${ord}`, 50, 660, 600, 6, '#4a3416'],
+      [plaqueNote, 78, 840, 600, 0, '#3a2a14', 'Lama']]
+  };
+}
+const bdCard = $('#bdCard'), bdBtn = $('#bdBtn'), bdHint = $('#bdHint');
+let bdLast = null;
+function bdRender(r) {
+  const p = r.pick, others = r.matches.filter(x => x !== p).slice(0, 5);
+  bdCard.innerHTML = `
+    <div class="bd-top"><span class="bd-k">هدفه في يوم ميلادك · ${r.day} ${MON_AR[r.month - 1]}</span><span class="bd-src">المصادر: Transfermarkt · Wikipedia · messivsronaldo.app</span></div>
+    <h3 class="bd-date" dir="ltr">${String(r.d).padStart(2, '0')} · ${String(r.m).padStart(2, '0')} · ${r.year}</h3>
+    <p class="bd-match">${TEAM[p.team][0]} <b dir="ltr">${esc(p.score.replace('-', '–'))}</b> <bdi>${esc(p.opp)}</bdi></p>
+    <p class="bd-comp"><bdi>${esc(p.comp)}</bdi> · ${r.n === 1 ? `الهدف رقم <bdi dir="ltr">${r.ord}</bdi>` : r.n === 2 ? `الهدفان <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> و<bdi dir="ltr">${String(p.ords[1]).padStart(4, '0')}</bdi>` : `الأهداف من <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> إلى <bdi dir="ltr">${String(p.ords[p.ords.length - 1]).padStart(4, '0')}</bdi>`} في مسيرته</p>
+    <p class="bd-note${r.dist ? ' near' : ''}">${r.note}</p>
+    ${others.length ? `<p class="bd-also">${r.dist ? 'وفي اليوم نفسه سجّل أيضاً:' : 'ومن أهدافه الأخرى في يوم ميلادك:'}</p><ul class="bd-more">${others.map(o => `<li><b dir="ltr">${Math.floor(o.date / 1e4)}</b><span>${TEAM[o.team][0]} <bdi dir="ltr">${esc(o.score.replace('-', '–'))}</bdi> <bdi>${esc(o.opp)}</bdi>${o.ords.length > 1 ? ` · ${o.ords.length === 2 ? 'هدفان' : o.ords.length + ' أهداف'}` : ''}</span></li>`).join('')}</ul>` : ''}
+    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button><button type="button" class="btn ghost sm" id="bdBack">أكمل إلى العدّاد</button></div>`;
+  bdCard.hidden = false; requestAnimationFrame(() => bdCard.classList.add('in'));
+  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = bdClose;
+  setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), RM ? 0 : 400);
+}
+function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق'; bdHint.hidden = false; }
+function bdClose() {
+  bdCard.classList.remove('in'); setTimeout(() => { bdCard.hidden = true; }, RM ? 0 : 500);
+  machineEl.classList.remove('bd-on'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'هدفه في يوم ميلادك'; bdHint.hidden = true;
+  if (M) M.closeBirthday();
+  machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+}
+bdBtn.onclick = async () => {
+  if (bdBtn.classList.contains('on')) { bdClose(); return; }
+  await loadGoals();
+  if (M) { machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); M.openBirthday(); bdOpenUI(); }
+  else { bdOpenUI(); $('#bdFlat').hidden = false; }
+};
+// without 3D: two plain lists, the same result card
+const bdD = $('#bdDay'), bdM = $('#bdMon');
+bdD.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+bdM.innerHTML = MON_AR.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+bdD.value = 5; bdM.value = 2;
+$('#bdGo').onclick = async () => { await loadGoals(); bdLast = findBirthday(+bdD.value, +bdM.value); bdRender(bdLast); };
+const bdHooks = {
+  onBirthday: (d, m) => { if (!GOALS) return null; bdLast = findBirthday(d, m); return bdLast; },
+  onBirthdayResult: r => bdRender(r),
+  onBirthdayOpen: () => bdOpenUI()
+};
+
+async function bdImage(r) {
+  await document.fonts.ready;
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v4-hd/16.webp', 'img/t1.webp', 'img/v4-hd/8.webp', 'img/cr7-mark.svg'].map(loadImg));
+  g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
+  const ph = 400, gw = (W - 80 - 24) / 3;
+  [a, b, d].forEach((im, i) => { g.save(); rrect(g, 40 + i * (gw + 12), 40, gw, ph, 22); g.clip(); cover(g, im, 40 + i * (gw + 12), 40, gw, ph, .3); g.restore(); });
+  const fade = g.createLinearGradient(0, 260, 0, 470); fade.addColorStop(0, 'rgba(8,9,10,0)'); fade.addColorStop(1, '#08090a'); g.fillStyle = fade; g.fillRect(0, 260, W, 210);
+  // brass card
+  const px = 70, py = 360, pw = W - 140, phh = 600;
+  const brass = g.createLinearGradient(px, py, px + pw, py + phh); brass.addColorStop(0, '#e9cf98'); brass.addColorStop(.35, '#c9a46a'); brass.addColorStop(.7, '#9c7a43'); brass.addColorStop(1, '#d9b980');
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; g.shadowOffsetY = 30; rrect(g, px, py, pw, phh, 26); g.fillStyle = brass; g.fill(); g.restore();
+  g.strokeStyle = 'rgba(60,40,15,.55)'; g.lineWidth = 3; rrect(g, px + 18, py + 18, pw - 36, phh - 36, 16); g.stroke();
+  const ink = '#2b1d0b'; g.fillStyle = ink; g.textAlign = 'center';
+  g.direction = 'rtl'; g.font = '600 40px Lama'; g.fillText(`هدف كريستيانو في يوم ميلادي · ${r.day} ${MON_AR[r.month - 1]}`, W / 2, py + 92, pw - 80);
+  g.direction = 'ltr'; g.font = '800 104px LamaX'; g.fillText(`${String(r.d).padStart(2, '0')} · ${String(r.m).padStart(2, '0')} · ${r.year}`, W / 2, py + 222);
+  g.font = '700 44px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(`${TEAM[r.pick.team][1]}  ${r.pick.score.replace('-', '–')}  ${r.pick.opp.toUpperCase()}`, W / 2, py + 312, pw - 90);
+  g.font = '600 28px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText(`${r.pick.comp.toUpperCase()}  ·  ${r.n > 1 ? "GOLOS" : "GOLO"} Nº ${r.ord}`, W / 2, py + 370, pw - 90);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  g.strokeStyle = 'rgba(43,29,11,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 90, py + 410); g.lineTo(px + pw - 90, py + 410); g.stroke();
+  g.direction = 'rtl'; g.font = '500 33px Lama';
+  const words = r.note.split(' '), lines = []; let line = '';
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > pw - 120) { lines.push(line); line = w; } else line = t; }); lines.push(line);
+  lines.slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, py + 470 + i * 48));
+  // the invitation
+  g.fillStyle = '#f3eee5'; g.direction = 'rtl'; g.font = '600 50px Lama'; g.fillText('سارع بطلب تيشيرت الألف هدف', W / 2, 1068);
+  g.fillStyle = '#e2c48f'; g.font = '500 34px Lama'; g.fillText('كولكشن كريستيانو حصرياً من ميروس · merosx.com', W / 2, 1122);
+  g.fillStyle = '#a7a199'; g.font = '500 28px Lama'; g.fillText('اكتشف هدفه في يوم ميلادك على cristiano.merosx.com', W / 2, 1176);
+  g.direction = 'ltr';
+  const lh = 44, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, 70, 1270 - lh / 2, lw, lh);
+  g.fillStyle = '#a7a199'; g.textAlign = 'right'; g.font = '600 26px LamaX'; g.fillText('merosx.com', W - 70, 1280);
+  const mh = 74, mw = mh * 1140 / 1320; g.globalAlpha = .9; g.drawImage(mark, W / 2 - mw / 2, 1232, mw, mh); g.globalAlpha = 1;
+  return new Promise(res => c.toBlob(res, 'image/jpeg', .92));
+}
+window.__bdImage = r => bdImage(r || bdLast);
+if (/debug/.test(location.search)) window.__bdTest = async (d, m) => { await loadGoals(); M.pickBirthday(d, m); setTimeout(() => M.reveal(), 1200); };
+async function bdShare() {
+  if (!bdLast) return;
+  const btn = $('#bdShare'), lab = btn.lastChild, label = lab.textContent; btn.disabled = true; lab.textContent = 'تُجهَّز البطاقة…';
+  const r = bdLast, text = `هدف كريستيانو في يوم ميلادي (${r.day} ${MON_AR[r.month - 1]}): ${TEAM[r.pick.team][0]} ${r.pick.score} ضد ${r.pick.opp}، ${r.year}. اكتشف هدفه في يوم ميلادك، وسارع بطلب تيشيرت الألف هدف من متجر ميروس`;
+  try {
+    const blob = await bdImage(r), file = new File([blob], `meros-cristiano7-birthday-${r.day}-${r.month}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'CRISTIANO 7 · MEROS', text: text + ' https://cristiano.merosx.com/' });
+    else { saveFile(file); lab.textContent = 'حُفظت البطاقة'; setTimeout(() => { lab.textContent = label; }, 2400); btn.disabled = false; return; }
+  } catch (e) {}
+  btn.disabled = false; lab.textContent = label;
+}
+
 $('#mPress').onclick = () => { const b = $('#mPress'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 160); if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
 const loadMachine = async () => {
   try {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
     await document.fonts.ready;
     const [mod, svg, logoSVG] = await Promise.all([import('./js/machine.js'), fetch('img/cr7-mark.svg').then(r => r.text()), fetch('img/meros-logo.svg').then(r => r.text())]);
-    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); } });
+    M = mod.mountMachine(machineEl, { count: 991, markSVG: svg, logoSVG, onPlaque: showPlaque, onAgain: showPlaque, onLost: () => { machineEl.classList.remove('live'); machineEl.classList.add('flat'); }, ...bdHooks });
     machineEl.classList.add('live');
   } catch (e) { machineEl.classList.add('flat'); if (/debug/.test(location.search)) { const d = document.createElement('p'); d.className = 'm-err'; d.textContent = 'machine: ' + (e && (e.stack || e.message) || e); machineEl.appendChild(d); } }
 };

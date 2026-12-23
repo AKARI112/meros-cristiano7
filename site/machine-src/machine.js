@@ -224,9 +224,17 @@ export function mountMachine(host, opts = {}) {
   /* camera fit */
   const box = new THREE.Box3(new THREE.Vector3(-W / 2 - .3, -H / 2 - .3, -D / 2), new THREE.Vector3(W / 2 + .5, H / 2 + 2.15, D / 2));
   const center = box.getCenter(new THREE.Vector3());
+  let wingQ = 0, focusQ = 0; // wingQ: 0 closed, 1 open (hinge, turn, camera). focusQ: camera closed in on the wing
   function fit() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h;
+    renderer.setSize(w, h, false); camera.aspect = w / h; frameCam();
+  }
+  function frameCam() {
+    if (!camera.aspect) return;
+    box.min.set(-W / 2 - .3 - wingQ * 1.95, -H / 2 - .3 - wingQ * 1.05, -D / 2); box.max.set(W / 2 + .5, H / 2 + 2.15, D / 2);
+    // on a narrow screen, close in on the wing while the date is being set, so the keys are big enough for a finger
+    if (focusQ > 0) { const f = focusQ; box.min.x += ((-W / 2 - 2.05) - box.min.x) * f; box.max.x += ((-W / 2 + .35) - box.max.x) * f; box.min.y += (-1.3 - box.min.y) * f; box.max.y += (1.3 - box.max.y) * f; }
+    box.getCenter(center);
     const size = box.getSize(new THREE.Vector3());
     const vFov = camera.fov * Math.PI / 180, hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
     const dist = Math.max((size.y * 1.08) / 2 / Math.tan(vFov / 2), (size.x * 1.08) / 2 / Math.tan(hFov / 2)) + D;
@@ -300,6 +308,166 @@ export function mountMachine(host, opts = {}) {
     if (sfx.ctx) sfx.clack(sfx.ctx.currentTime);
   }
 
+
+  /* ---------- the birthday wing: a hinged module on the left with two drums (day, month) and a ruby key ---------- */
+  const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function labelDrum(labels, { cell = 300, ch = 400, font = '800 230px LamaX, sans-serif', squash = .62, dy = 16 } = {}) {
+    const N = labels.length, cv = document.createElement('canvas'); cv.width = cell * N; cv.height = ch; const g = cv.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, '#0b0b0c'); grd.addColorStop(.5, '#1f1e21'); grd.addColorStop(1, '#0b0b0c');
+    g.fillStyle = grd; g.fillRect(0, 0, cv.width, ch);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    labels.forEach((s, d) => {
+      g.save(); g.translate((d + .5) * cell, ch / 2); g.rotate(Math.PI / 2); g.scale(squash, 1); g.fillStyle = '#f1e9d8'; g.font = font; g.direction = /[\u0600-\u06FF]/.test(s) ? 'rtl' : 'ltr'; g.fillText(s, 0, dy); g.restore();
+      g.fillStyle = 'rgba(201,164,106,.4)'; g.fillRect(d * cell - 2, 0, 4, ch);
+    });
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  }
+  const rr = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+  const wing = new THREE.Group(); wing.position.set(-W / 2 - .03, 0, fz - .46); wing.rotation.y = -Math.PI / 2; machine.add(wing);
+  const WW = 1.74, WH = 2.14, WD = .44, WX = -WW / 2 - .02, winW = 1.4, winH = .6, winY = .1;
+  const wingShape = rr(WW, WH, .16); { const h = new THREE.Path(), x = -winW / 2, y = winY - winH / 2; h.moveTo(x, y); h.lineTo(x + winW, y); h.lineTo(x + winW, y + winH); h.lineTo(x, y + winH); h.lineTo(x, y); wingShape.holes.push(h); }
+  const wingBody = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape, { depth: WD, bevelEnabled: true, bevelThickness: .04, bevelSize: .04, bevelSegments: 3, curveSegments: 12 }), gunmetal);
+  wingBody.position.x = WX; wingBody.castShadow = wingBody.receiveShadow = true; wing.add(wingBody);
+  const wingBack = new THREE.Mesh(new THREE.BoxGeometry(winW + .1, winH + .1, .03), black); wingBack.position.set(WX, winY, .05); wing.add(wingBack);
+  const wf = rr(winW + .2, winH + .2, .07); wf.holes.push((() => { const p = new THREE.Path(), x = -winW / 2, y = -winH / 2; p.moveTo(x, y); p.lineTo(x + winW, y); p.lineTo(x + winW, y + winH); p.lineTo(x, y + winH); p.lineTo(x, y); return p; })());
+  const wingFrame = new THREE.Mesh(new THREE.ExtrudeGeometry(wf, { depth: .05, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 8 }), gold);
+  wingFrame.position.set(WX, winY, WD + .04); wing.add(wingFrame);
+  // gold hinge barrel on the edge it turns on
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, WH * .86, 24), gold); hinge.position.set(-.01, 0, WD * .5); wing.add(hinge);
+  // the two drums: month on the left, day on the right, so it reads «12 يونيو» from right to left
+  const bR = .44, monthW = .8, dayW = .5, gapW = .06;
+  const monthX = WX - winW / 2 + .02 + monthW / 2, dayX = WX + winW / 2 - .02 - dayW / 2;
+  const digTex = labelDrum(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], { cell: 300, ch: 300, font: '800 270px LamaX, sans-serif', squash: .62, dy: 14 });
+  const monTex = labelDrum(MONTHS_AR, { cell: 300, ch: 800, font: '700 190px Lama, "Lama Sans", sans-serif', squash: .62, dy: 0 });
+  function bdDrum(tex, w, x) {
+    const p = new THREE.Group(); p.position.set(x, winY, WD - bR - .06);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, w, 96, 1, true), new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .15 })); m.rotation.z = Math.PI / 2; p.add(m);
+    [-1, 1].forEach(s => { const d = new THREE.Mesh(new THREE.CylinderGeometry(bR + .015, bR + .015, .02, 48), sideMat); d.rotation.z = Math.PI / 2; d.position.x = s * (w / 2 + .01); p.add(d); });
+    wing.add(p); return p;
+  }
+  const dw2 = (dayW - .03) / 2, dayT = bdDrum(digTex, dw2, dayX - dw2 / 2 - .015), dayU = bdDrum(digTex, dw2, dayX + dw2 / 2 + .015), monDrum = bdDrum(monTex, monthW, monthX);
+  const wShade = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })); wShade.position.set(WX, winY, WD + .045); wing.add(wShade);
+  const wHair = new THREE.Mesh(new THREE.BoxGeometry(winW + .06, .01, .01), hair.material); wHair.position.set(WX, winY, WD + .07); wing.add(wHair);
+  const wPane = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), glass); wPane.position.set(WX, winY, WD + .08); wing.add(wPane);
+  // engraved title and the key's label
+  const wTitle = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .3), new THREE.MeshPhysicalMaterial({ map: plateTexture([['هدفه في يوم ميلادك', 92, 92, 600, 0], ['O TEU DIA · O GOLO DELE', 44, 196, 600, 14, '#b89a68']], 1600, 320), transparent: true, metalness: .6, roughness: .35 }));
+  wTitle.position.set(WX, .84, WD + .055); wing.add(wTitle);
+  const wKeyLab = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .14), new THREE.MeshPhysicalMaterial({ map: plateTexture([['اضغط الزر الأحمر', 74, 80, 600, 0, '#c9b48e']], 1600, 180), transparent: true, metalness: .5, roughness: .4 }));
+  wKeyLab.position.set(WX, -.95, WD + .055); wing.add(wKeyLab);
+  // up and down keys for each drum, with generous invisible hit areas for fingers
+  const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.09, 0); s.lineTo(0, .075); s.lineTo(.09, 0); s.lineTo(.06, 0); s.lineTo(0, .045); s.lineTo(-.06, 0); s.lineTo(-.09, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
+  const hits = [];
+  function chevron(x, up, act) {
+    const g = new THREE.Group(); g.position.set(x, up ? winY + winH / 2 + .17 : winY - winH / 2 - .17, WD + .06); wing.add(g);
+    const c = new THREE.Mesh(chevG, gold); c.position.y = up ? -.035 : .035; if (!up) c.rotation.z = Math.PI; g.add(c);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .012, 8, 40), darkGold); g.add(ring);
+    const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .46 : .62, .3), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
+    hit.userData.btn = g; return g;
+  }
+  chevron(dayX, true, 'd+'); chevron(dayX, false, 'd-'); chevron(monthX, true, 'm+'); chevron(monthX, false, 'm-');
+  // the ruby key
+  const keyG = new THREE.Group(); keyG.position.set(WX, -.66, WD + .06); wing.add(keyG);
+  const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .06, 48), gold); keyRing.rotation.x = Math.PI / 2; keyG.add(keyRing);
+  const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .08, 48), ruby); keyCap.rotation.x = Math.PI / 2; keyCap.position.z = .05; keyG.add(keyCap);
+  const keyHit = new THREE.Mesh(new THREE.PlaneGeometry(.7, .4), hitMat); keyHit.position.z = .1; keyHit.userData.act = 'go'; keyG.add(keyHit); hits.push(keyHit);
+  const wingHit = new THREE.Mesh(new THREE.BoxGeometry(WW + .1, WH + .1, WD + .1), hitMat); wingHit.position.set(WX, 0, WD / 2); wingHit.userData.act = 'open'; wing.add(wingHit);
+  const keyLight = new THREE.PointLight(0xff4a52, 0, 1.2, 2); keyLight.position.set(WX, -.66, WD + .35); wing.add(keyLight);
+
+  const bd = { open: false, day: 4, month: 1, dayV: 5, monV: 1, busy: false, shown: false };
+  const bdAngle = (v, N) => DIR * (v / N * TAU) + Math.PI / N;
+  function bdSet() {
+    // the day reads on two digit drums; the tens drum turns only as the units pass 9, like the main counter
+    const v = bd.dayV, u = v % 10, f = Math.min(1, Math.max(0, u - 9)), t = Math.floor(v / 10) + f;
+    dayU.rotation.x = bdAngle(v, 10); dayT.rotation.x = bdAngle(t, 10); monDrum.rotation.x = bdAngle(bd.monV, 12);
+  }
+  bdSet();
+  function bdTo(which, to) {
+    const key = which === 'd' ? 'dayV' : 'monV', from = bd[key], N = which === 'd' ? 1e9 : 12;
+    let d;
+    if (which === 'd') d = (to + 1) - from; // the day drums show the number itself, 1 to 31, turning the short way through the digits
+    else { d = to - (((from % N) + N) % N); if (d > N / 2) d -= N; if (d < -N / 2) d += N; }
+    const start = from, end = from + d, steps = Math.min(12, Math.abs(d));
+    if (sfx.ok()) for (let i = 0; i < Math.max(1, steps); i++) sfx.tick(sfx.ctx.currentTime + i * .045, .8);
+    return animate(RM ? 10 : 260 + steps * 40, q => { bd[key] = start + (end - start) * easeIO(q); bdSet(); });
+  }
+  function bdStep(act) {
+    if (bd.busy) return;
+    if (narrow() && focusQ < 1 && !anims.length) focusTween(1, 700);
+    if (act[0] === 'm') { bd.month = (bd.month + (act[1] === '+' ? 1 : 11)) % 12; bdTo('m', bd.month); if (bd.day >= DAYS_IN[bd.month]) { bd.day = DAYS_IN[bd.month] - 1; bdTo('d', bd.day); } }
+    else { const max = DAYS_IN[bd.month]; bd.day = (bd.day + (act[1] === '+' ? 1 : max - 1)) % max; bdTo('d', bd.day); }
+    opts.onBirthdayPick && opts.onBirthdayPick(bd.day + 1, bd.month + 1);
+  }
+  const narrow = () => camera.aspect < 1.1;
+  function focusTween(to, dur) { const from = focusQ; return animate(RM ? 10 : dur, q => { focusQ = from + (to - from) * easeIO(q); frameCam(); }); }
+  function wingTween(to, dur) {
+    const from = wingQ;
+    return animate(RM ? 10 : dur, q => { wingQ = from + (to - from) * easeIO(q); wing.rotation.y = -Math.PI / 2 * (1 - wingQ); frameCam(); });
+  }
+  async function openBirthday() {
+    if (bd.open || bd.busy || busy) return; bd.busy = true;
+    if (plaqueOut) await retract();
+    if (sfx.ok()) { sfx.clack(sfx.ctx.currentTime); sfx.slide(sfx.ctx.currentTime + .05, 1.1); }
+    if (narrow()) focusTween(1, 1500);
+    await wingTween(1, 1300);
+    if (sfx.ctx) sfx.thunk(sfx.ctx.currentTime);
+    bd.open = true; bd.busy = false; keyLight.intensity = 1.2;
+    opts.onBirthdayOpen && opts.onBirthdayOpen(bd.day + 1, bd.month + 1);
+  }
+  function plaqueTexture(lines) {
+    const w = 2048, h = 1024, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+    g.fillStyle = '#c9a46a'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach(([txt, size, y, weight = 600, spacing = 0, c = '#2c1f0e', fam = 'LamaX']) => {
+      g.fillStyle = c; g.font = `${weight} ${size}px ${fam}, sans-serif`; g.direction = /[\u0600-\u06FF]/.test(txt) ? 'rtl' : 'ltr';
+      if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+      g.fillText(txt, w / 2, y, w - 160);
+    });
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  const plaqueMap0 = plaque.material.map;
+  async function setYear(v, turns = [2, 3, 4, 5]) {
+    const hasSound = sfx.ok(); audible = hasSound;
+    if (hasSound) sfx.clack(sfx.ctx.currentTime);
+    const from = crank.rotation.x; animate(1400, q => { crank.rotation.x = from - easeIO(q) * TAU; });
+    n = v;
+    await animate(RM ? 10 : 1900, q => { for (let k = 0; k < 4; k++) { const qq = Math.min(1, Math.max(0, (q - k * .08) / (1 - .24))); spinExtra[k] = easeIO(qq) * turns[k]; } setDrums(); });
+    spinExtra = [0, 0, 0, 0]; setDrums(); audible = false;
+    if (hasSound) sfx.thunk(sfx.ctx.currentTime);
+    machine.position.y = -.03; animate(260, q => { machine.position.y = -.03 * (1 - ease(q)); });
+  }
+  async function reveal() {
+    if (!bd.open || bd.busy || busy) return; bd.busy = true; busy = true;
+    const r = opts.onBirthday ? opts.onBirthday(bd.day + 1, bd.month + 1) : null;
+    if (!r) { bd.busy = false; busy = false; return; }
+    animate(320, q => { keyCap.position.z = .05 - Math.sin(q * Math.PI) * .035; });
+    if (plaqueOut) { await animate(RM ? 10 : 500, q => { const e = 1 - easeIO(q); plaque.position.y = -H / 2 + .1 - e * 1.05; plaque.position.z = fz - .05 + e * .55; plaque.rotation.x = -e * .22; }); plaque.visible = false; plaqueOut = false; }
+    if (focusQ > 0) await focusTween(0, 900);
+    await setYear(r.year);
+    if (plaque.material.map !== plaqueMap0) plaque.material.map.dispose();
+    plaque.material.map = plaqueTexture(r.plaque); plaque.material.needsUpdate = true;
+    plaque.visible = true;
+    if (sfx.ctx) sfx.slide(sfx.ctx.currentTime + .05, .9);
+    await animate(RM ? 10 : 950, q => { const e = easeIO(q); plaque.position.y = -H / 2 + .1 - e * 1.05; plaque.position.z = fz - .05 + e * .55; plaque.rotation.x = -e * .22; });
+    if (sfx.ctx) sfx.bell(sfx.ctx.currentTime);
+    plaqueOut = true; bd.shown = true; bd.busy = false; busy = false;
+    opts.onBirthdayResult && opts.onBirthdayResult(r);
+  }
+  async function closeBirthday() {
+    if (bd.busy) return; bd.busy = true;
+    while (busy) await new Promise(r => setTimeout(r, 80));
+    busy = true;
+    if (plaqueOut) { if (sfx.ctx) sfx.slide(sfx.ctx.currentTime, .6); await animate(RM ? 10 : 600, q => { const e = 1 - easeIO(q); plaque.position.y = -H / 2 + .1 - e * 1.05; plaque.position.z = fz - .05 + e * .55; plaque.rotation.x = -e * .22; }); plaque.visible = false; plaqueOut = false; }
+    if (plaque.material.map !== plaqueMap0) { plaque.material.map.dispose(); plaque.material.map = plaqueMap0; plaque.material.needsUpdate = true; }
+    keyLight.intensity = 0; if (focusQ > 0) focusTween(0, 900);
+    if (bd.open) { if (sfx.ok()) sfx.slide(sfx.ctx.currentTime, 1); wingTween(0, 1200); }
+    if (n !== COUNT) await setYear(COUNT, [1, 2, 3, 4]); else await new Promise(r => setTimeout(r, RM ? 0 : 1200));
+    bd.open = false; bd.shown = false; bd.busy = false; busy = false;
+  }
+  function pickBirthday(day, month) {
+    bd.month = (month - 1 + 12) % 12; bd.day = Math.min(day, DAYS_IN[bd.month]) - 1; bdTo('m', bd.month); bdTo('d', bd.day);
+  }
+
   /* pointer: tilt, drag to turn, click to press */
   let tx = 0, ty = 0, yaw = 0, pitch = 0, dragYaw = 0, drag = null, moved = 0;
   const el = renderer.domElement;
@@ -310,8 +478,23 @@ export function mountMachine(host, opts = {}) {
     else if (drag) { const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); dragYaw = Math.max(-.6, Math.min(.6, drag.y0 + dx / r.width * 2)); }
   });
   el.addEventListener('pointerleave', () => { tx = ty = 0; });
-  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: dragYaw }; moved = 0; });
-  addEventListener('pointerup', () => { if (drag && moved < 6) { plaqueOut ? (opts.onAgain ? opts.onAgain() : null) : press(); } drag = null; });
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: dragYaw, cx: e.clientX, cy: e.clientY }; moved = 0; });
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function hitAt(x, y) {
+    const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const list = bd.open ? hits : [wingHit];
+    const h = ray.intersectObjects(list, false)[0]; return h ? h.object.userData.act : null;
+  }
+  addEventListener('pointerup', () => {
+    if (drag && moved < 6) {
+      const act = hitAt(drag.cx, drag.cy);
+      if (bd.open) { if (act === 'go') reveal(); else if (act) bdStep(act); }
+      else if (act === 'open') openBirthday();
+      else plaqueOut ? (opts.onAgain ? opts.onAgain() : null) : press();
+    }
+    drag = null;
+  });
 
   /* loop, only while on screen */
   let visible = false, raf = 0;
@@ -322,7 +505,8 @@ export function mountMachine(host, opts = {}) {
     const t = clock.getElapsedTime();
     if (!drag) dragYaw *= .985;
     yaw += ((RM ? 0 : tx * .22) + dragYaw - yaw) * .06; pitch += ((RM ? 0 : ty * .08) - pitch) * .06;
-    rig.rotation.y = -.26 + yaw + (RM ? 0 : Math.sin(t * .35) * .05); rig.rotation.x = pitch * .5;
+    rig.rotation.y = -.26 + wingQ * .4 + yaw * (1 - wingQ * .7) + (RM ? 0 : Math.sin(t * .35) * .05 * (1 - wingQ)); rig.rotation.x = pitch * .5;
+    if (wingQ > .5) keyLight.intensity = bd.open && !bd.shown ? .9 + Math.sin(t * 3.2) * .5 : 0;
     emblemInner.rotation.y = RM ? 0 : Math.sin(t * .6) * .35;
     emblemInner.position.y = RM ? 0 : Math.sin(t * 1.1) * .03;
     glow.intensity = 4 + Math.sin(t * 2) * .8;
@@ -351,7 +535,7 @@ export function mountMachine(host, opts = {}) {
     const dest = sfx.ctx.createMediaStreamDestination(); sfx.comp.connect(dest);
     return { stream: dest.stream, stop() { try { sfx.comp.disconnect(dest); } catch (e) {} } };
   }
-  return { press, retract, roll, record, replay, audioStream, get plaqueOut() { return plaqueOut; } };
+  return { press, retract, roll, record, replay, audioStream, openBirthday, closeBirthday, pickBirthday, reveal, get plaqueOut() { return plaqueOut; }, get bdOpen() { return bd.open; } };
 }
 
 /* ---------- the sphere: collection photos on a spinning shell, MEROS at the core, turning to the 7 ---------- */

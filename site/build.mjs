@@ -15,6 +15,7 @@ const ver = async f => createHash('sha1').update(await fs.readFile(path.join(DIS
 const vMachine = await ver('js/machine.js');
 let appJs = await fs.readFile(path.join(DIST, 'app.js'), 'utf8');
 appJs = appJs.replace("import('./js/machine.js')", `import('./js/machine.js?v=${vMachine}')`);
+appJs = appJs.replace("import('./js/goals.js')", `import('./js/goals.js?v=${await ver('js/goals.js')}')`);
 await fs.writeFile(path.join(DIST, 'app.js'), appJs);
 let html = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
 for (const f of ['app.css', 'app.js', 'data.js']) html = html.replace(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`, 'g'), `$1="${f}?v=${await ver(f)}"`);
