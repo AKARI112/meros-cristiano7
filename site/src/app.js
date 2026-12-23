@@ -280,6 +280,15 @@ function findBirthday(day, month) {
 }
 const bdCard = $('#bdCard'), bdBtn = $('#bdBtn'), bdHint = $('#bdHint');
 let bdLast = null;
+function bdXUrl(r) {
+  const t = `هدف كريستيانو في يوم ميلادي (${r.day} ${MON_AR[r.month - 1]}): ${String(r.d).padStart(2, '0')}·${String(r.m).padStart(2, '0')}·${r.year}\nاكتشف هدفه في يوم ميلادك مع آلة الألف هدف من ميروس`;
+  return 'https://x.com/intent/post?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent('https://cristiano.merosx.com/') + '&hashtags=' + encodeURIComponent('CR7,MEROS');
+}
+// after the card: a short note that the counter is now open
+const bdToast = $('#bdToast'); let toastT = 0;
+function bdToastShow() { bdToast.hidden = false; requestAnimationFrame(() => bdToast.classList.add('in')); clearTimeout(toastT); toastT = setTimeout(bdToastHide, 9000); }
+function bdToastHide() { bdToast.classList.remove('in'); setTimeout(() => { bdToast.hidden = true; }, 400); }
+bdToast.onclick = () => { bdToastHide(); bdClose(); setTimeout(() => { const b = $('#mPress'); b.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); b.classList.add('nudge'); setTimeout(() => b.classList.remove('nudge'), 1600); }, 300); };
 function bdRender(r) {
   const p = r.pick, others = r.matches.filter(x => x !== p).slice(0, 5);
   bdCard.innerHTML = `
@@ -289,15 +298,17 @@ function bdRender(r) {
     <p class="bd-comp"><bdi>${esc(p.comp)}</bdi> · ${r.n === 1 ? `الهدف رقم <bdi dir="ltr">${r.ord}</bdi>` : r.n === 2 ? `الهدفان <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> و<bdi dir="ltr">${String(p.ords[1]).padStart(4, '0')}</bdi>` : `الأهداف من <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> إلى <bdi dir="ltr">${String(p.ords[p.ords.length - 1]).padStart(4, '0')}</bdi>`} في مسيرته</p>
     <p class="bd-note${r.dist ? ' near' : ''}">${r.note}</p>
     ${others.length ? `<p class="bd-also">${r.dist ? 'وفي اليوم نفسه سجّل أيضاً:' : 'ومن أهدافه الأخرى في يوم ميلادك:'}</p><ul class="bd-more">${others.map(o => `<li><b dir="ltr">${Math.floor(o.date / 1e4)}</b><span>${TEAM[o.team][0]} <bdi dir="ltr">${esc(o.score.replace('-', '–'))}</bdi> <bdi>${esc(o.opp)}</bdi>${o.ords.length > 1 ? ` · ${o.ords.length === 2 ? 'هدفان' : o.ords.length + ' أهداف'}` : ''}</span></li>`).join('')}</ul>` : ''}
-    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button>${M && pickMime() && HTMLCanvasElement.prototype.captureStream ? '<button type="button" class="btn sm" id="bdVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو يوم ميلادك</button>' : ''}<button type="button" class="btn ghost sm" id="bdBack">أكمل إلى العدّاد</button></div>`;
+    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button>${M && pickMime() && HTMLCanvasElement.prototype.captureStream ? '<button type="button" class="btn sm" id="bdVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو يوم ميلادك</button>' : ''}<a class="btn sm bd-xbtn" id="bdX" target="_blank" rel="noopener" href="${bdXUrl(r)}">شارك على <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.9 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z" style="fill:currentColor;stroke:none"/></svg></a><button type="button" class="btn ghost sm" id="bdAgain">جرّب تاريخاً آخر</button><button type="button" class="btn ghost sm" id="bdBack">افتح سجلّ الألف هدف</button></div>`;
   bdCard.hidden = false; requestAnimationFrame(() => bdCard.classList.add('in'));
-  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = bdClose; if ($('#bdVideo')) $('#bdVideo').onclick = bdVideo;
+  setTimeout(bdToastShow, RM ? 200 : 1400);
+  machineEl.classList.add('bd-done'); bdHint.hidden = true;
+  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = () => bdToast.onclick(); $('#bdAgain').onclick = () => { machineEl.classList.remove('bd-done'); bdHint.hidden = false; bdToastHide(); bdHint.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }; if ($('#bdVideo')) $('#bdVideo').onclick = bdVideo;
   setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), RM ? 0 : 400);
 }
-function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق نافذة يوم الميلاد'; bdBtn.querySelector('small').textContent = 'CLOSE'; bdHint.hidden = false; }
+function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق النافذة'; bdBtn.querySelector('small').textContent = ''; bdHint.hidden = false; bdPickSync(true); }
 function bdClose() {
   bdCard.classList.remove('in'); setTimeout(() => { bdCard.hidden = true; }, RM ? 0 : 500);
-  machineEl.classList.remove('bd-on'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'ما الهدف الذي سجّله في يوم ميلادك؟'; bdBtn.querySelector('small').textContent = 'اضغط لتعرف'; bdHint.hidden = true; bdType.hidden = true;
+  machineEl.classList.remove('bd-on', 'bd-done'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'ما الهدف الذي سجّله في يوم ميلادك؟'; bdBtn.querySelector('small').textContent = 'اضغط لتعرف'; bdHint.hidden = true;
   if (M) M.closeBirthday();
   machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
 }
@@ -322,16 +333,42 @@ const bdHooks = {
   onLocked: () => bdNudge()
 };
 // typing the date: tap a drum, or the link under the wing
-const bdType = $('#bdType'), bdTD = $('#bdTD'), bdTM = $('#bdTM');
-function bdTypeOpen(d, m, which) { bdTD.value = d; bdTM.value = m; bdType.hidden = false; setTimeout(() => (which === 'm' ? bdTM : bdTD).focus(), 30); }
-$('#bdTypeLink').onclick = () => bdTypeOpen(+bdTD.value || 5, +bdTM.value || 2, 'd');
-function bdTypeOk() {
-  const m = Math.min(12, Math.max(1, Math.round(+bdTM.value) || 1)), max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
-  const d = Math.min(max, Math.max(1, Math.round(+bdTD.value) || 1));
-  bdType.hidden = true; if (M) M.pickBirthday(d, m); else { bdD.value = d; bdM.value = m; }
+// the date picker under the machine: a pair of arrows for the day, a pair for the month, and both fields take typing
+const bdTD = $('#bdTD'), bdTM = $('#bdTM'), bdMN = $('#bdMN'), DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+let pkD = 5, pkM = 2, pkT = 0;
+const two = n => String(n).padStart(2, '0');
+function bdPickSync(push) {
+  if (pkD > DIM[pkM - 1]) pkD = DIM[pkM - 1];
+  if (document.activeElement !== bdTD) bdTD.value = two(pkD);
+  if (document.activeElement !== bdTM) bdTM.value = two(pkM);
+  bdMN.textContent = MON_AR[pkM - 1];
+  if (push) { clearTimeout(pkT); pkT = setTimeout(() => { if (M) M.pickBirthday(pkD, pkM); bdD.value = pkD; bdM.value = pkM; }, 90); }
 }
-$('#bdTOk').onclick = bdTypeOk;
-[bdTD, bdTM].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bdTypeOk(); } }));
+function bdStepUI(s) {
+  if (s === 'd+') pkD = pkD >= DIM[pkM - 1] ? 1 : pkD + 1;
+  if (s === 'd-') pkD = pkD <= 1 ? DIM[pkM - 1] : pkD - 1;
+  if (s === 'm+') pkM = pkM >= 12 ? 1 : pkM + 1;
+  if (s === 'm-') pkM = pkM <= 1 ? 12 : pkM - 1;
+  bdPickSync(true);
+}
+document.querySelectorAll('.bp-a').forEach(b => {
+  let hold = 0, rep = 0, held = false;
+  const stop = () => { clearTimeout(hold); clearInterval(rep); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); held = false; stop(); bdStepUI(b.dataset.s); hold = setTimeout(() => { held = true; rep = setInterval(() => bdStepUI(b.dataset.s), 110); }, 420); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bdStepUI(b.dataset.s); } });
+});
+function bdTyped(el, isM) {
+  const v = parseInt(el.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), 10);
+  if (!v) return;
+  if (isM) pkM = Math.min(12, Math.max(1, v)); else pkD = Math.min(31, Math.max(1, v));
+  bdPickSync(true);
+}
+bdTD.addEventListener('input', () => bdTyped(bdTD, false)); bdTM.addEventListener('input', () => bdTyped(bdTM, true));
+[bdTD, bdTM].forEach(i => { i.addEventListener('focus', () => { i.placeholder = i.value; i.value = ''; }); i.addEventListener('blur', () => bdPickSync(false)); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); bdTOk(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bdStepUI((i === bdTM ? 'm' : 'd') + (e.key === 'ArrowUp' ? '+' : '-')); } }); });
+function bdTypeOpen(d, m, which) { (which === 'm' ? bdTM : bdTD).focus(); }
+function bdTOk() { clearTimeout(pkT); if (M) { M.pickBirthday(pkD, pkM); setTimeout(() => M.reveal(), 420); } else { bdD.value = pkD; bdM.value = pkM; $('#bdGo').click(); } }
+$('#bdTOk').onclick = bdTOk;
 // the counter's press opens once the visitor has found his goal on their birthday
 let bdDone = false; try { bdDone = localStorage.getItem('c7-bd') === '1'; } catch (e) {}
 const mpLock = $('#mpLock');

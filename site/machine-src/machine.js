@@ -367,7 +367,7 @@ export function mountMachine(host, opts = {}) {
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .5 : .66, .34), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
     hit.userData.btn = g; return g;
   }
-  chevron(dayX, true, 'd+'); chevron(dayX, false, 'd-'); chevron(monthX, true, 'm+'); chevron(monthX, false, 'm-');
+  // date arrows live in the page under the machine (clearer on a phone than small 3D keys)
   // tap a drum to type the number instead
   [[dayX, dayW, 'type-d'], [monthX, monthW, 'type-m']].forEach(([x, w, act]) => { const h = new THREE.Mesh(new THREE.PlaneGeometry(w, winH), hitMat); h.position.set(x, winY, WD + .09); h.userData.act = act; wing.add(h); hits.push(h); });
   // a soft glass reflection across both windows

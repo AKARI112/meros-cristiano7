@@ -88,11 +88,16 @@
   <div class="bd-ctrl">
     <p class="mp-lock" id="mpLock" hidden>زر العدّاد وسجلّ الألف هدف يعملان بعد أن تكتشف هدفه في يوم ميلادك</p>
     <button type="button" class="bd-btn3d" id="bdBtn" aria-controls="bdCard"><span class="b3-dome" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg></span><span class="b3-txt"><b>ما الهدف الذي سجّله في يوم ميلادك؟</b><small>اضغط لتعرف</small></span></button>
-    <p class="bd-hint" id="bdHint" hidden>اختر اليوم والشهر بالسهم الذهبي ▲ أو ▼ لكل بكرة (اضغط مطوّلاً للتمرير السريع)، أو <button type="button" class="bd-link" id="bdTypeLink">اكتب التاريخ بالأرقام</button>، ثم اضغط الزر الأحمر.</p>
-    <div class="bd-type" id="bdType" hidden><label>اليوم <input id="bdTD" type="number" inputmode="numeric" min="1" max="31" dir="ltr"></label><label>الشهر <input id="bdTM" type="number" inputmode="numeric" min="1" max="12" dir="ltr"></label><button type="button" class="btn sm" id="bdTOk">تم</button></div>
+    <div class="bd-pick" id="bdHint" hidden>
+      <div class="bp-f"><span class="bp-l">اليوم</span><button type="button" class="bp-a" data-s="d+" aria-label="اليوم التالي"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><input id="bdTD" class="bp-v" type="text" inputmode="numeric" maxlength="2" autocomplete="off" dir="ltr" value="05" aria-label="اليوم"><button type="button" class="bp-a" data-s="d-" aria-label="اليوم السابق"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="bp-f bp-m"><span class="bp-l">الشهر · <b id="bdMN">فبراير</b></span><button type="button" class="bp-a" data-s="m+" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><input id="bdTM" class="bp-v" type="text" inputmode="numeric" maxlength="2" autocomplete="off" dir="ltr" value="02" aria-label="الشهر"><button type="button" class="bp-a" data-s="m-" aria-label="الشهر السابق"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <button type="button" class="bp-go" id="bdTOk">اكشف هدفه</button>
+      <p class="bp-tip">اكتب الرقم أو استخدم الأسهم، ثم اضغط «اكشف هدفه» أو الزر الأحمر على الآلة</p>
+    </div>
     <div class="bd-flat" id="bdFlat" hidden><label>اليوم <select id="bdDay"></select></label><label>الشهر <select id="bdMon"></select></label><button type="button" class="btn sm" id="bdGo">اكشف الهدف</button></div>
   </div>
   <article class="bd-card" id="bdCard" hidden aria-live="polite"></article>
+  <button type="button" class="bd-toast" id="bdToast" hidden><span class="bt-dot" aria-hidden="true"></span>اضغط على العدّاد الآن لظهور سجلّ الألف هدف</button>
   <div class="wrap ctr-facts">
     <div><b dir="ltr">991</b><span>هدفاً رسمياً حتى 16 ديسمبر 2026</span></div>
     <div><b dir="ltr">9</b><span>أهداف تفصله عن الألف</span></div>
@@ -187,7 +192,7 @@
 </main>
 
 <footer><div class="wrap"><a href="https://merosx.com/" aria-label="MEROS"><img src="img/meros.png" alt="MEROS" width="800" height="182"></a><span>كولكشن <bdi>CRISTIANO 7</bdi> · <a href="https://merosx.com/"><bdi>merosx.com</bdi></a> · <a href="https://messi.merosx.com/"><bdi>MESSI 10</bdi></a></span></div>
-<div class="wrap rights"><p><b><span class="rmark" aria-hidden="true"></span>جميع الحقوق محفوظة لميروس <bdi>MEROS®</bdi>، علامة تجارية مسجّلة · س.ت <bdi>7042750765</bdi></b><br>تصاميم التيشيرتات وجميع القطع وأفكارها، وتصميم آلة العدّاد، ملكية فكرية لميروس، وأي نسخ أو إعادة إنتاج لها دون إذن مكتوب يُحال إلى شكوى رسمية لدى الجهات المختصة.<span class="en" dir="ltr">MerosX.com 2026 ® All design and concept rights reserved. MEROS® is a registered trademark · CR 7042750765</span></p></div></footer>
+<div class="wrap rights"><span class="rmark" aria-hidden="true"></span><p><b>جميع الحقوق محفوظة لميروس <bdi>MEROS®</bdi>، علامة تجارية مسجّلة · س.ت <bdi>7042750765</bdi></b><br>تصاميم التيشيرتات وجميع القطع وأفكارها، وتصميم آلة العدّاد، ملكية فكرية لميروس، وأي نسخ أو إعادة إنتاج لها دون إذن مكتوب يُحال إلى شكوى رسمية لدى الجهات المختصة.<span class="en" dir="ltr">MerosX.com 2026 ® All design and concept rights reserved. MEROS® is a registered trademark · CR 7042750765</span></p></div></footer>
 
 <a class="dock" id="dock" href="https://merosx.com/cristiano-7/c1896271611"><span>CRISTIANO 7</span><b>تسوّق الكولكشن</b></a>
 
