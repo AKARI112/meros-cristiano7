@@ -357,19 +357,27 @@ export function mountMachine(host, opts = {}) {
   wKeyLab.position.set(WX, -.95, WD + .055); wing.add(wKeyLab);
   // up and down keys for each drum, with generous invisible hit areas for fingers
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.09, 0); s.lineTo(0, .075); s.lineTo(.09, 0); s.lineTo(.06, 0); s.lineTo(0, .045); s.lineTo(-.06, 0); s.lineTo(-.09, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
+  const chevG = (() => { const s = new THREE.Shape(); s.moveTo(-.12, 0); s.lineTo(0, .1); s.lineTo(.12, 0); s.lineTo(.08, 0); s.lineTo(0, .062); s.lineTo(-.08, 0); s.lineTo(-.12, 0); return new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .01, bevelSegments: 2 }); })();
   const hits = [];
   function chevron(x, up, act) {
     const g = new THREE.Group(); g.position.set(x, up ? winY + winH / 2 + .17 : winY - winH / 2 - .17, WD + .06); wing.add(g);
-    const c = new THREE.Mesh(chevG, gold); c.position.y = up ? -.035 : .035; if (!up) c.rotation.z = Math.PI; g.add(c);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .012, 8, 40), darkGold); g.add(ring);
-    const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .46 : .62, .3), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
+    const c = new THREE.Mesh(chevG, gold); c.position.y = up ? -.045 : .045; if (!up) c.rotation.z = Math.PI; c.castShadow = true; g.add(c);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.155, .165, .03, 40), new THREE.MeshPhysicalMaterial({ color: 0x101012, metalness: .6, roughness: .25, clearcoat: 1 })); disc.rotation.x = Math.PI / 2; disc.position.z = -.02; g.add(disc);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.16, .014, 10, 48), darkGold); g.add(ring);
+    const hit = new THREE.Mesh(new THREE.PlaneGeometry(x === dayX ? .5 : .66, .34), hitMat); hit.position.z = .03; hit.userData.act = act; g.add(hit); hits.push(hit);
     hit.userData.btn = g; return g;
   }
   chevron(dayX, true, 'd+'); chevron(dayX, false, 'd-'); chevron(monthX, true, 'm+'); chevron(monthX, false, 'm-');
+  // tap a drum to type the number instead
+  [[dayX, dayW, 'type-d'], [monthX, monthW, 'type-m']].forEach(([x, w, act]) => { const h = new THREE.Mesh(new THREE.PlaneGeometry(w, winH), hitMat); h.position.set(x, winY, WD + .09); h.userData.act = act; wing.add(h); hits.push(h); });
+  // a soft glass reflection across both windows
+  const sheenTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 512, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.34, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,248,230,.55)'); gr.addColorStop(.47, 'rgba(255,248,230,.12)'); gr.addColorStop(.55, 'rgba(255,248,230,.32)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const sheenMat = new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sheen1 = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), sheenMat); sheen1.position.set(0, wy, fz + .062); machine.add(sheen1);
+  const sheen2 = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), sheenMat); sheen2.position.set(WX, winY, WD + .085); wing.add(sheen2);
   // the ruby key
   const keyG = new THREE.Group(); keyG.position.set(WX, -.66, WD + .06); wing.add(keyG);
-  const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .06, 48), gold); keyRing.rotation.x = Math.PI / 2; keyG.add(keyRing);
+  const keyRing = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .06, 48), gold); keyRing.rotation.x = Math.PI / 2; keyRing.castShadow = true; keyG.add(keyRing);
   const keyCap = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .08, 48), ruby); keyCap.rotation.x = Math.PI / 2; keyCap.position.z = .05; keyG.add(keyCap);
   const keyHit = new THREE.Mesh(new THREE.PlaneGeometry(.7, .4), hitMat); keyHit.position.z = .1; keyHit.userData.act = 'go'; keyG.add(keyHit); hits.push(keyHit);
   const wingHit = new THREE.Mesh(new THREE.BoxGeometry(WW + .1, WH + .1, WD + .1), hitMat); wingHit.position.set(WX, 0, WD / 2); wingHit.userData.act = 'open'; wing.add(wingHit);
@@ -390,7 +398,7 @@ export function mountMachine(host, opts = {}) {
     else { d = to - (((from % N) + N) % N); if (d > N / 2) d -= N; if (d < -N / 2) d += N; }
     const start = from, end = from + d, steps = Math.min(12, Math.abs(d));
     if (sfx.ok()) for (let i = 0; i < Math.max(1, steps); i++) sfx.tick(sfx.ctx.currentTime + i * .045, .8);
-    return animate(RM ? 10 : 260 + steps * 40, q => { bd[key] = start + (end - start) * easeIO(q); bdSet(); });
+    return animate(RM ? 10 : Math.min(900, 120 + steps * 40), q => { bd[key] = start + (end - start) * easeIO(q); bdSet(); });
   }
   function bdStep(act) {
     if (bd.busy) return;
@@ -464,6 +472,23 @@ export function mountMachine(host, opts = {}) {
     if (n !== COUNT) await setYear(COUNT, [1, 2, 3, 4]); else await new Promise(r => setTimeout(r, RM ? 0 : 1200));
     bd.open = false; bd.shown = false; bd.busy = false; busy = false;
   }
+  async function replayBirthday(r) {
+    while (busy || bd.busy) await new Promise(res => setTimeout(res, 80));
+    busy = bd.busy = true;
+    plaque.visible = false; plaqueOut = false; plaque.position.set(0, -H / 2 + .1, fz - .05); plaque.rotation.x = 0;
+    n = COUNT; setDrums(); wingQ = 1; focusQ = 0; wing.rotation.y = 0; frameCam(); keyLight.intensity = 1.2;
+    await new Promise(res => setTimeout(res, 500));
+    animate(320, q => { keyCap.position.z = .05 - Math.sin(q * Math.PI) * .035; });
+    if (sfx.ctx) sfx.clack(sfx.ctx.currentTime);
+    await new Promise(res => setTimeout(res, 300));
+    await setYear(r.year);
+    if (plaque.material.map !== plaqueMap0) plaque.material.map.dispose();
+    plaque.material.map = plaqueTexture(r.plaque); plaque.material.needsUpdate = true; plaque.visible = true;
+    if (sfx.ctx) sfx.slide(sfx.ctx.currentTime + .05, .9);
+    await animate(RM ? 10 : 950, q => { const e = easeIO(q); plaque.position.y = -H / 2 + .1 - e * 1.05; plaque.position.z = fz - .05 + e * .55; plaque.rotation.x = -e * .22; });
+    if (sfx.ctx) sfx.bell(sfx.ctx.currentTime);
+    plaqueOut = true; bd.open = true; bd.shown = true; busy = bd.busy = false;
+  }
   function pickBirthday(day, month) {
     bd.month = (month - 1 + 12) % 12; bd.day = Math.min(day, DAYS_IN[bd.month]) - 1; bdTo('m', bd.month); bdTo('d', bd.day);
   }
@@ -478,7 +503,12 @@ export function mountMachine(host, opts = {}) {
     else if (drag) { const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); dragYaw = Math.max(-.6, Math.min(.6, drag.y0 + dx / r.width * 2)); }
   });
   el.addEventListener('pointerleave', () => { tx = ty = 0; });
-  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: dragYaw, cx: e.clientX, cy: e.clientY }; moved = 0; });
+  let holdT = 0, holdI = 0, held = false;
+  const stopHold = () => { clearTimeout(holdT); clearInterval(holdI); holdT = holdI = 0; };
+  el.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y0: dragYaw, cx: e.clientX, cy: e.clientY }; moved = 0; held = false; stopHold();
+    if (bd.open && !bd.busy) { const act = hitAt(e.clientX, e.clientY); if (act && /^[dm][+-]$/.test(act)) holdT = setTimeout(() => { held = true; bdStep(act); holdI = setInterval(() => { if (moved < 6) bdStep(act); }, 130); }, 380); }
+  });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function hitAt(x, y) {
     const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
@@ -487,14 +517,17 @@ export function mountMachine(host, opts = {}) {
     const h = ray.intersectObjects(list, false)[0]; return h ? h.object.userData.act : null;
   }
   addEventListener('pointerup', () => {
-    if (drag && moved < 6) {
+    stopHold();
+    if (drag && moved < 6 && !held) {
       const act = hitAt(drag.cx, drag.cy);
-      if (bd.open) { if (act === 'go') reveal(); else if (act) bdStep(act); }
+      if (bd.open) { if (act === 'go') reveal(); else if (act && act.startsWith('type')) { opts.onBirthdayType && opts.onBirthdayType(bd.day + 1, bd.month + 1, act === 'type-m' ? 'm' : 'd'); } else if (act) bdStep(act); }
       else if (act === 'open') openBirthday();
+      else if (opts.canPress && !opts.canPress()) { opts.onLocked && opts.onLocked(); }
       else plaqueOut ? (opts.onAgain ? opts.onAgain() : null) : press();
     }
-    drag = null;
+    drag = null; held = false;
   });
+  addEventListener('pointercancel', stopHold);
 
   /* loop, only while on screen */
   let visible = false, raf = 0;
@@ -507,6 +540,7 @@ export function mountMachine(host, opts = {}) {
     yaw += ((RM ? 0 : tx * .22) + dragYaw - yaw) * .06; pitch += ((RM ? 0 : ty * .08) - pitch) * .06;
     rig.rotation.y = -.26 + wingQ * .4 + yaw * (1 - wingQ * .7) + (RM ? 0 : Math.sin(t * .35) * .05 * (1 - wingQ)); rig.rotation.x = pitch * .5;
     if (wingQ > .5) keyLight.intensity = bd.open && !bd.shown ? .9 + Math.sin(t * 3.2) * .5 : 0;
+    sheenTex.offset.x = (rig.rotation.y + .26) * .35 + (RM ? 0 : Math.sin(t * .3) * .03);
     emblemInner.rotation.y = RM ? 0 : Math.sin(t * .6) * .35;
     emblemInner.position.y = RM ? 0 : Math.sin(t * 1.1) * .03;
     glow.intensity = 4 + Math.sin(t * 2) * .8;
@@ -535,7 +569,7 @@ export function mountMachine(host, opts = {}) {
     const dest = sfx.ctx.createMediaStreamDestination(); sfx.comp.connect(dest);
     return { stream: dest.stream, stop() { try { sfx.comp.disconnect(dest); } catch (e) {} } };
   }
-  return { press, retract, roll, record, replay, audioStream, openBirthday, closeBirthday, pickBirthday, reveal, get plaqueOut() { return plaqueOut; }, get bdOpen() { return bd.open; } };
+  return { press, retract, roll, record, replay, audioStream, openBirthday, closeBirthday, pickBirthday, reveal, replayBirthday, get plaqueOut() { return plaqueOut; }, get bdOpen() { return bd.open; } };
 }
 
 /* ---------- the sphere: collection photos on a spinning shell, MEROS at the core, turning to the 7 ---------- */

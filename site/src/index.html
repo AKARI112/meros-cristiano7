@@ -86,8 +86,10 @@
     </button>
   </div>
   <div class="bd-ctrl">
-    <button type="button" class="bd-btn" id="bdBtn" aria-controls="bdCard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg><b>هدفه في يوم ميلادك</b><small dir="ltr">O TEU DIA</small></button>
-    <p class="bd-hint" id="bdHint" hidden>اختر اليوم والشهر بالأسهم الذهبية على جناح الآلة، ثم اضغط الزر الأحمر.</p>
+    <p class="mp-lock" id="mpLock" hidden>زر العدّاد وسجلّ الألف هدف يعملان بعد أن تكتشف هدفه في يوم ميلادك</p>
+    <button type="button" class="bd-btn3d" id="bdBtn" aria-controls="bdCard"><span class="b3-dome" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg></span><span class="b3-txt"><b>ما الهدف الذي سجّله في يوم ميلادك؟</b><small>اضغط لتعرف</small></span></button>
+    <p class="bd-hint" id="bdHint" hidden>اختر اليوم والشهر بالسهم الذهبي ▲ أو ▼ لكل بكرة (اضغط مطوّلاً للتمرير السريع)، أو <button type="button" class="bd-link" id="bdTypeLink">اكتب التاريخ بالأرقام</button>، ثم اضغط الزر الأحمر.</p>
+    <div class="bd-type" id="bdType" hidden><label>اليوم <input id="bdTD" type="number" inputmode="numeric" min="1" max="31" dir="ltr"></label><label>الشهر <input id="bdTM" type="number" inputmode="numeric" min="1" max="12" dir="ltr"></label><button type="button" class="btn sm" id="bdTOk">تم</button></div>
     <div class="bd-flat" id="bdFlat" hidden><label>اليوم <select id="bdDay"></select></label><label>الشهر <select id="bdMon"></select></label><button type="button" class="btn sm" id="bdGo">اكشف الهدف</button></div>
   </div>
   <article class="bd-card" id="bdCard" hidden aria-live="polite"></article>
@@ -185,7 +187,7 @@
 </main>
 
 <footer><div class="wrap"><a href="https://merosx.com/" aria-label="MEROS"><img src="img/meros.png" alt="MEROS" width="800" height="182"></a><span>كولكشن <bdi>CRISTIANO 7</bdi> · <a href="https://merosx.com/"><bdi>merosx.com</bdi></a> · <a href="https://messi.merosx.com/"><bdi>MESSI 10</bdi></a></span></div>
-<div class="wrap rights"><img src="img/meros-symbol.svg" alt="" width="34" height="34"><p><b>جميع الحقوق محفوظة لميروس <bdi>MEROS®</bdi>، علامة تجارية مسجّلة · س.ت <bdi>7042750765</bdi></b><br>تصاميم التيشيرتات وجميع القطع وأفكارها، وتصميم آلة العدّاد، ملكية فكرية لميروس، وأي نسخ أو إعادة إنتاج لها دون إذن مكتوب يُحال إلى شكوى رسمية لدى الجهات المختصة.<span class="en" dir="ltr">MerosX.com 2026 ® All design and concept rights reserved. MEROS® is a registered trademark · CR 7042750765</span></p></div></footer>
+<div class="wrap rights"><p><b><span class="rmark" aria-hidden="true"></span>جميع الحقوق محفوظة لميروس <bdi>MEROS®</bdi>، علامة تجارية مسجّلة · س.ت <bdi>7042750765</bdi></b><br>تصاميم التيشيرتات وجميع القطع وأفكارها، وتصميم آلة العدّاد، ملكية فكرية لميروس، وأي نسخ أو إعادة إنتاج لها دون إذن مكتوب يُحال إلى شكوى رسمية لدى الجهات المختصة.<span class="en" dir="ltr">MerosX.com 2026 ® All design and concept rights reserved. MEROS® is a registered trademark · CR 7042750765</span></p></div></footer>
 
 <a class="dock" id="dock" href="https://merosx.com/cristiano-7/c1896271611"><span>CRISTIANO 7</span><b>تسوّق الكولكشن</b></a>
 

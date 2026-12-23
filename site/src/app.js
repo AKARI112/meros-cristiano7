@@ -96,10 +96,18 @@ $('#plClose').onclick = hidePlaque;
 const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
 function cover(g, im, x, y, w, h, fy = .4) { const r = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / r, sh = h / r; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, x, y, w, h); }
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// three pieces of the collection for each share, a different set every time, always with at least one tee
+function sharePieces() {
+  const pool = P.map(p => ({ cat: p.cat, src: p.imgs[0][0].startsWith('img/') ? p.imgs[0][0] : p.imgs[0][2] })).filter(x => x.src && x.src.startsWith('img/') && x.cat !== 'acc');
+  const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const tees = sh(pool.filter(x => x.cat === 'tee')), rest = sh(pool.filter(x => x.cat !== 'tee'));
+  const pick = [tees[0], ...sh([...tees.slice(1), ...rest]).slice(0, 2)].filter(Boolean);
+  return sh(pick).map(x => x.src);
+}
 async function plaqueImage() {
   await document.fonts.ready;
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v4-hd/16.webp', 'img/t1.webp', 'img/v4-hd/8.webp', 'img/cr7-mark.svg'].map(loadImg));
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', ...sharePieces(), 'img/cr7-mark.svg'].map(loadImg));
   g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
   // three pieces across the top
   const ph = 430, gw = (W - 80 - 24) / 3;
@@ -138,10 +146,10 @@ let vidFile = null;
 const pickMime = () => (window.MediaRecorder ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : null);
 if (!pickMime() || !HTMLCanvasElement.prototype.captureStream) vidBtn.hidden = true;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function machineVideo(onTick) {
+async function machineVideo(onTick, mode = {}) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   await document.fonts.ready;
-  const [cardBlob, logo] = await Promise.all([plaqueImage(), loadImg('img/meros.png')]);
+  const [cardBlob, logo] = await Promise.all([mode.card ? mode.card() : plaqueImage(), loadImg('img/meros.png')]);
   const card = await loadImg(URL.createObjectURL(cardBlob));
   const mime = pickMime();
   const stream = c.captureStream(30);
@@ -153,12 +161,13 @@ async function machineVideo(onTick) {
   const bg = g.createRadialGradient(W / 2, H * .52, 40, W / 2, H * .52, H * .7); bg.addColorStop(0, '#2a2216'); bg.addColorStop(.55, '#101011'); bg.addColorStop(1, '#070708');
   const drawMachine = src => {
     g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textAlign = 'center'; g.fillStyle = '#c9a46a'; g.font = '600 26px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('CRISTIANO 7 · ROAD TO 1000', W / 2, 120);
+    g.textAlign = 'center'; g.fillStyle = '#c9a46a'; g.font = '600 26px LamaX'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText(mode.title || 'CRISTIANO 7 · ROAD TO 1000', W / 2, 120);
     if ('letterSpacing' in g) g.letterSpacing = '0px';
-    const gr = g.createLinearGradient(0, 150, 0, 300); gr.addColorStop(0, '#fff3d8'); gr.addColorStop(.5, '#e2c48f'); gr.addColorStop(1, '#9c7a43'); g.fillStyle = gr; g.font = '800 150px LamaX'; g.fillText('991', W / 2 - 70, 290);
-    g.fillStyle = '#a7a199'; g.font = '800 54px LamaX'; g.textAlign = 'left'; g.fillText('/1000', W / 2 + 90, 290); g.textAlign = 'center';
+    const gr = g.createLinearGradient(0, 150, 0, 300); gr.addColorStop(0, '#fff3d8'); gr.addColorStop(.5, '#e2c48f'); gr.addColorStop(1, '#9c7a43'); g.fillStyle = gr; g.font = '800 150px LamaX';
+    if (mode.big) { g.font = '800 112px LamaX'; g.fillText(mode.big, W / 2, 270); if (mode.sub) { g.direction = 'rtl'; g.fillStyle = '#a7a199'; g.font = '500 34px Lama'; g.fillText(mode.sub, W / 2, 318, W - 120); g.direction = 'ltr'; } }
+    else { g.fillText('991', W / 2 - 70, 290); g.fillStyle = '#a7a199'; g.font = '800 54px LamaX'; g.textAlign = 'left'; g.fillText('/1000', W / 2 + 90, 290); g.textAlign = 'center'; }
     // the live machine, fitted into the middle
-    const sw = Math.min(src.width, src.height * 1.15), sx = (src.width - sw) / 2;
+    const sw = mode.wide ? src.width : Math.min(src.width, src.height * 1.15), sx = (src.width - sw) / 2;
     const bw = W - 40, bh = 860, r = Math.min(bw / sw, bh / src.height), w = sw * r, h = src.height * r;
     g.drawImage(src, sx, 0, sw, src.height, (W - w) / 2, 320 + (bh - h) / 2, w, h);
     const lh = 40, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, W / 2 - lw / 2, H - 120, lw, lh);
@@ -170,7 +179,7 @@ async function machineVideo(onTick) {
   rec.start(250);
   const t0 = performance.now(), total = 9800, tick = setInterval(() => onTick && onTick(Math.min(1, (performance.now() - t0) / total)), 200);
   await wait(700);
-  await M.replay();
+  await (mode.replay ? mode.replay() : M.replay());
   await wait(1300);
   // hand over to the plaque card: crossfade, then a slow settle
   const snap = document.createElement('canvas'); snap.width = W; snap.height = H; snap.getContext('2d').drawImage(c, 0, 0);
@@ -280,15 +289,15 @@ function bdRender(r) {
     <p class="bd-comp"><bdi>${esc(p.comp)}</bdi> · ${r.n === 1 ? `الهدف رقم <bdi dir="ltr">${r.ord}</bdi>` : r.n === 2 ? `الهدفان <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> و<bdi dir="ltr">${String(p.ords[1]).padStart(4, '0')}</bdi>` : `الأهداف من <bdi dir="ltr">${String(p.ords[0]).padStart(4, '0')}</bdi> إلى <bdi dir="ltr">${String(p.ords[p.ords.length - 1]).padStart(4, '0')}</bdi>`} في مسيرته</p>
     <p class="bd-note${r.dist ? ' near' : ''}">${r.note}</p>
     ${others.length ? `<p class="bd-also">${r.dist ? 'وفي اليوم نفسه سجّل أيضاً:' : 'ومن أهدافه الأخرى في يوم ميلادك:'}</p><ul class="bd-more">${others.map(o => `<li><b dir="ltr">${Math.floor(o.date / 1e4)}</b><span>${TEAM[o.team][0]} <bdi dir="ltr">${esc(o.score.replace('-', '–'))}</bdi> <bdi>${esc(o.opp)}</bdi>${o.ords.length > 1 ? ` · ${o.ords.length === 2 ? 'هدفان' : o.ords.length + ' أهداف'}` : ''}</span></li>`).join('')}</ul>` : ''}
-    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button><button type="button" class="btn ghost sm" id="bdBack">أكمل إلى العدّاد</button></div>`;
+    <div class="bd-acts"><button type="button" class="btn sm" id="bdShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>شارك بطاقة يوم ميلادك</button>${M && pickMime() && HTMLCanvasElement.prototype.captureStream ? '<button type="button" class="btn sm" id="bdVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>فيديو يوم ميلادك</button>' : ''}<button type="button" class="btn ghost sm" id="bdBack">أكمل إلى العدّاد</button></div>`;
   bdCard.hidden = false; requestAnimationFrame(() => bdCard.classList.add('in'));
-  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = bdClose;
+  $('#bdShare').onclick = bdShare; $('#bdBack').onclick = bdClose; if ($('#bdVideo')) $('#bdVideo').onclick = bdVideo;
   setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), RM ? 0 : 400);
 }
-function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق'; bdHint.hidden = false; }
+function bdOpenUI() { machineEl.classList.add('bd-on'); bdBtn.classList.add('on'); bdBtn.querySelector('b').textContent = 'أغلق نافذة يوم الميلاد'; bdBtn.querySelector('small').textContent = 'CLOSE'; bdHint.hidden = false; }
 function bdClose() {
   bdCard.classList.remove('in'); setTimeout(() => { bdCard.hidden = true; }, RM ? 0 : 500);
-  machineEl.classList.remove('bd-on'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'هدفه في يوم ميلادك'; bdHint.hidden = true;
+  machineEl.classList.remove('bd-on'); bdBtn.classList.remove('on'); bdBtn.querySelector('b').textContent = 'ما الهدف الذي سجّله في يوم ميلادك؟'; bdBtn.querySelector('small').textContent = 'اضغط لتعرف'; bdHint.hidden = true; bdType.hidden = true;
   if (M) M.closeBirthday();
   machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
 }
@@ -306,14 +315,56 @@ bdD.value = 5; bdM.value = 2;
 $('#bdGo').onclick = async () => { await loadGoals(); bdLast = findBirthday(+bdD.value, +bdM.value); bdRender(bdLast); };
 const bdHooks = {
   onBirthday: (d, m) => { if (!GOALS) return null; bdLast = findBirthday(d, m); return bdLast; },
-  onBirthdayResult: r => bdRender(r),
-  onBirthdayOpen: () => bdOpenUI()
+  onBirthdayResult: r => { bdUnlock(); bdRender(r); },
+  onBirthdayOpen: () => bdOpenUI(),
+  onBirthdayType: (d, m, which) => bdTypeOpen(d, m, which),
+  canPress: () => bdDone,
+  onLocked: () => bdNudge()
 };
+// typing the date: tap a drum, or the link under the wing
+const bdType = $('#bdType'), bdTD = $('#bdTD'), bdTM = $('#bdTM');
+function bdTypeOpen(d, m, which) { bdTD.value = d; bdTM.value = m; bdType.hidden = false; setTimeout(() => (which === 'm' ? bdTM : bdTD).focus(), 30); }
+$('#bdTypeLink').onclick = () => bdTypeOpen(+bdTD.value || 5, +bdTM.value || 2, 'd');
+function bdTypeOk() {
+  const m = Math.min(12, Math.max(1, Math.round(+bdTM.value) || 1)), max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  const d = Math.min(max, Math.max(1, Math.round(+bdTD.value) || 1));
+  bdType.hidden = true; if (M) M.pickBirthday(d, m); else { bdD.value = d; bdM.value = m; }
+}
+$('#bdTOk').onclick = bdTypeOk;
+[bdTD, bdTM].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bdTypeOk(); } }));
+// the counter's press opens once the visitor has found his goal on their birthday
+let bdDone = false; try { bdDone = localStorage.getItem('c7-bd') === '1'; } catch (e) {}
+const mpLock = $('#mpLock');
+function bdUnlock() { bdDone = true; try { localStorage.setItem('c7-bd', '1'); } catch (e) {} machineEl.classList.remove('locked'); mpLock.hidden = true; }
+if (!bdDone) { machineEl.classList.add('locked'); mpLock.hidden = false; }
+function bdNudge() { bdBtn.classList.remove('nudge'); void bdBtn.offsetWidth; bdBtn.classList.add('nudge'); bdBtn.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }
+// the birthday reveal as a video: wing open, the drums turning to the year, the plaque, then the card with the pieces
+let bdVidFile = null, bdVidFor = '';
+async function bdVideo() {
+  const btn = $('#bdVideo'); if (!btn || !bdLast || !M) return;
+  const lab = btn.lastChild, key = bdLast.day + '-' + bdLast.month;
+  if (bdVidFile && bdVidFor === key) {
+    const r = bdLast, text = `هدف كريستيانو في يوم ميلادي (${r.day} ${MON_AR[r.month - 1]}). اكتشف هدفه في يوم ميلادك، وسارع بطلب تيشيرت الألف هدف من متجر ميروس https://cristiano.merosx.com/`;
+    try { if (navigator.canShare && navigator.canShare({ files: [bdVidFile] })) { await navigator.share({ files: [bdVidFile], title: 'CRISTIANO 7 · MEROS', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    saveFile(bdVidFile); lab.textContent = 'حُفظ الفيديو'; setTimeout(() => { lab.textContent = 'شارك الفيديو'; }, 2400); return;
+  }
+  btn.disabled = true; btn.classList.add('rec'); lab.textContent = 'يُصوَّر الفيديو…';
+  machineEl.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  const r = bdLast;
+  try {
+    bdVidFile = await machineVideo(q => btn.style.setProperty('--q', q), { card: () => bdImage(r), replay: () => M.replayBirthday(r), wide: true, title: 'O TEU DIA · ' + String(r.day).padStart(2, '0') + '/' + String(r.month).padStart(2, '0'), big: `${String(r.d).padStart(2, '0')} · ${String(r.m).padStart(2, '0')} · ${r.year}`, sub: `هدف كريستيانو في يوم ميلادي · ${r.day} ${MON_AR[r.month - 1]}` });
+    bdVidFile = new File([bdVidFile], `meros-cristiano7-birthday-${r.day}-${r.month}.${bdVidFile.name.split('.').pop()}`, { type: bdVidFile.type });
+    bdVidFor = key; lab.textContent = 'شارك الفيديو'; btn.classList.add('ready');
+    if (!(navigator.canShare && navigator.canShare({ files: [bdVidFile] }))) { saveFile(bdVidFile); lab.textContent = 'حُفظ الفيديو'; }
+  } catch (e) { lab.textContent = 'فيديو يوم ميلادك'; if (/debug/.test(location.search)) console.error('bd video', e); M && M.record(null); }
+  btn.disabled = false; btn.classList.remove('rec');
+  setTimeout(() => bdCard.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }), 300);
+}
 
 async function bdImage(r) {
   await document.fonts.ready;
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', 'img/v4-hd/16.webp', 'img/t1.webp', 'img/v4-hd/8.webp', 'img/cr7-mark.svg'].map(loadImg));
+  const [logo, a, b, d, mark] = await Promise.all(['img/meros.png', ...sharePieces(), 'img/cr7-mark.svg'].map(loadImg));
   g.fillStyle = '#08090a'; g.fillRect(0, 0, W, H);
   const ph = 400, gw = (W - 80 - 24) / 3;
   [a, b, d].forEach((im, i) => { g.save(); rrect(g, 40 + i * (gw + 12), 40, gw, ph, 22); g.clip(); cover(g, im, 40 + i * (gw + 12), 40, gw, ph, .3); g.restore(); });
@@ -358,7 +409,7 @@ async function bdShare() {
   btn.disabled = false; lab.textContent = label;
 }
 
-$('#mPress').onclick = () => { const b = $('#mPress'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 160); if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
+$('#mPress').onclick = () => { if (!bdDone && M) { bdNudge(); return; } const b = $('#mPress'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 160); if (M) { M.plaqueOut ? showPlaque() : M.press(); } else showPlaque(); };
 const loadMachine = async () => {
   try {
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');

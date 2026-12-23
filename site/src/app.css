@@ -709,3 +709,29 @@ footer .wrap.rights{justify-content:flex-start;flex-wrap:nowrap}
 .machine.bd-on .m-press{opacity:0;pointer-events:none;transition:opacity .4s}
 .bd-also{margin:14px 0 0;font-size:13px;color:var(--gold)}
 .bd-also+.bd-more{margin-top:6px}
+
+/* v8: the birthday button as its own brass piece, typing, the lock on the counter's press */
+.bd-btn3d{position:relative;display:inline-flex;align-items:center;gap:14px;padding:10px 22px 10px 12px;border-radius:999px;cursor:pointer;color:var(--ink);text-align:start;border:1px solid rgba(226,196,143,.55);background:linear-gradient(180deg,#26211a,#0f0e10 70%);box-shadow:0 1px 0 rgba(255,240,210,.18) inset,0 -6px 14px rgba(0,0,0,.55) inset,0 14px 28px -12px rgba(0,0,0,.9),0 0 0 4px rgba(201,164,106,.08);transform:translateY(0);transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;overflow:hidden}
+.bd-btn3d::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,244,220,.16) 44%,transparent 52%);transform:translateX(-60%);animation:b3sheen 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes b3sheen{0%,55%{transform:translateX(-70%)}85%,100%{transform:translateX(70%)}}
+.bd-btn3d:hover{transform:translateY(-2px);border-color:var(--gold2)}
+.bd-btn3d:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,240,210,.12) inset,0 -2px 8px rgba(0,0,0,.6) inset,0 6px 14px -8px rgba(0,0,0,.9)}
+.b3-dome{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fff1cf,#e2c48f 28%,#b08447 62%,#6d5228);box-shadow:0 3px 0 #5a4320,0 6px 12px rgba(0,0,0,.6),inset 0 -3px 6px rgba(60,40,10,.5),inset 0 2px 3px rgba(255,250,235,.7)}
+.b3-dome svg{width:22px;height:22px;fill:none;stroke:#2b1d0b;stroke-width:1.8;stroke-linecap:round}
+.b3-txt{display:grid;gap:2px;line-height:1.35}
+.b3-txt b{font:600 15px Lama}
+.b3-txt small{font-size:12px;color:var(--gold2);letter-spacing:.02em}
+.bd-btn3d.on .b3-dome{background:radial-gradient(circle at 35% 28%,#f3eee5,#a7a199 45%,#4d4a46)}
+.bd-btn3d.nudge{animation:b3nudge .7s var(--ease) 2}
+@keyframes b3nudge{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bd-link{all:unset;color:var(--gold2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bd-type{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;font-size:14px;color:var(--mute)}
+.bd-type[hidden]{display:none}
+.bd-type input{width:74px;background:var(--bg3);color:var(--ink);border:1px solid rgba(226,196,143,.4);border-radius:12px;padding:9px 10px;font:700 18px LamaX;text-align:center;margin-inline-start:6px}
+.mp-lock{margin:0 0 2px;font-size:12.5px;color:var(--gold2);text-align:center;opacity:.92;flex-basis:100%}
+.mp-lock[hidden]{display:none}
+.machine.locked .m-press{opacity:.55}
+.mp-lock.gone{display:none}
+.bd-acts .btn.rec{position:relative;overflow:hidden}
+
+.rmark{display:inline-block;vertical-align:-4px;margin-inline-end:7px;width:18px;height:18px;background-color:currentColor;-webkit-mask:url(img/meros-symbol.svg) center/contain no-repeat;mask:url(img/meros-symbol.svg) center/contain no-repeat}
