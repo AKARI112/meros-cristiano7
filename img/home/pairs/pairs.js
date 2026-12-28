@@ -17,7 +17,7 @@
       var i=Math.round(p);s.style.setProperty('--k',ink[i]);
       if(i!==cur||!dots.querySelector('.now')){cur=i;[].forEach.call(dots.children,function(d,j){d.classList.toggle('now',j===i);if(j===i)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')});near(i)}
     }
-    function near(i){if(s.dataset.near)[i,i+1].forEach(function(j){j%=n;[].forEach.call(S[j].querySelectorAll('img[loading]'),function(m){m.removeAttribute('loading')})})}
+    function near(i){if(s.dataset.near)(i?[i,i+1,i+2]:[0,1]).forEach(function(j){j%=n;[].forEach.call(S[j].querySelectorAll('img[loading]'),function(m){m.removeAttribute('loading')})})}
     function stop(){if(raf){cancelAnimationFrame(raf);raf=0;row.style.scrollSnapType='';auto=false}}
     function slide(to,ms){
       stop();var from=row.scrollLeft,t0=0;row.style.scrollSnapType='none';
